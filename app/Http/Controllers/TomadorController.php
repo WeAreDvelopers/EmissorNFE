@@ -24,7 +24,8 @@ class TomadorController extends Controller
         $tipo = in_array($request->query('tipo'), ['pf', 'pj'], true) ? $request->query('tipo') : '';
 
         $consulta = Tomador::query()->orderBy('nome')
-            ->withCount(['notas as notas_emitidas' => fn ($q) => $q->whereIn('status', [StatusNota::Emitida->value, StatusNota::Cancelada->value])]);
+            ->withCount(['notas as notas_emitidas' => fn ($q) => $q->whereIn('status', [StatusNota::Emitida->value, StatusNota::Cancelada->value])])
+            ->withCount('notas as notas_total');
         if ($busca !== '') {
             $digitos = preg_replace('/\D/', '', $busca);
             $consulta->where(function ($q) use ($busca, $digitos) {
@@ -336,7 +337,25 @@ class TomadorController extends Controller
             ->with('confirmacao_destino', route('tomadores.index'));
     }
 
-    /** Liga/desliga o cadastro. Tomador não se exclui: inativo some das buscas na emissão, mas o histórico e as notas ficam. */
+    /** Exclui o cadastro. Só quando não há nenhuma nota ligada a ele (de qualquer situação): quem tem nota só pode ser inativado. */
+    public function destroy(Request $request, Tomador $tomador)
+    {
+        $this->authorize('emitir');
+
+        if ($tomador->notas()->exists()) {
+            return back()->withErrors(['planilha' => "“{$tomador->nome}” tem notas e não pode ser excluído. Use o botão de ativar/inativar para tirá-lo das buscas."]);
+        }
+
+        $nome = $tomador->nome;
+        $id = $tomador->id;
+        $tomador->delete();   // o histórico de alterações (tomador_alteracoes) sai junto
+
+        \App\Models\Auditoria::registrar('cliente_excluido', "Cadastro de {$nome} excluído.", ['tomador' => $id]);
+
+        return redirect()->route('tomadores.index')->with('ok', "Cadastro de “{$nome}” excluído.");
+    }
+
+    /** Liga/desliga o cadastro: inativo some das buscas na emissão, mas o histórico e as notas ficam. */
     public function situacao(Request $request, Tomador $tomador)
     {
         $this->authorize('emitir');

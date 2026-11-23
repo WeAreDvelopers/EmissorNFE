@@ -26,7 +26,7 @@ class EnvioDeNotas
             return [];
         }
 
-        $tomador = $nota->tomador ?? Tomador::where('documento', $nota->tomador_documento)->first();
+        $tomador = $nota->tomador ?? Tomador::semEmitente()->where('emitente_id', $nota->emitente_id)->where('documento', $nota->tomador_documento)->first();   // sempre o da empresa da nota, mesmo em job sem empresa ativa
 
         $tomador?->resolverMunicipio();
 

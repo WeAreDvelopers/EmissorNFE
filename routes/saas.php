@@ -100,18 +100,22 @@ Route::middleware(['auth', 'conta'])->group(function () {
     Route::get('/clientes/buscar', [\App\Http\Controllers\NotaManualController::class, 'clientes'])->middleware('throttle:120,1')->name('tomadores.buscar');
 
     // Clientes (tomadores): cadastro por conta, com histórico de alterações
-    Route::get('/clientes', [TomadorController::class, 'index'])->name('tomadores.index');
-    Route::get('/clientes/modelo', [TomadorController::class, 'modelo'])->name('tomadores.modelo');
-    Route::get('/clientes/importar', [TomadorController::class, 'telaImportar'])->name('tomadores.importar.tela');
-    Route::post('/clientes/importar', [TomadorController::class, 'importar'])->name('tomadores.importar');
-    Route::get('/clientes/importar/{token}', [TomadorController::class, 'conferirImportacao'])->name('tomadores.importar.conferir');
-    Route::post('/clientes/importar/{token}', [TomadorController::class, 'confirmarImportacao'])->name('tomadores.importar.confirmar');
-    Route::delete('/clientes/importar/{token}', [TomadorController::class, 'cancelarImportacao'])->name('tomadores.importar.cancelar');
-    Route::get('/clientes/novo', [TomadorController::class, 'criar'])->name('tomadores.criar');
-    Route::post('/clientes', [TomadorController::class, 'store'])->name('tomadores.store');
-    Route::get('/clientes/{tomador}', [TomadorController::class, 'editar'])->name('tomadores.editar');
-    Route::put('/clientes/{tomador}', [TomadorController::class, 'update'])->name('tomadores.update');
-    Route::post('/clientes/{tomador}/situacao', [TomadorController::class, 'situacao'])->name('tomadores.situacao');
+    // Sem empresa ativa o filtro por emitente some: então nenhuma rota de tomador abre sem uma empresa escolhida.
+    Route::middleware(\App\Http\Middleware\ExigirEmpresaAtiva::class)->group(function () {
+        Route::get('/clientes', [TomadorController::class, 'index'])->name('tomadores.index');
+        Route::get('/clientes/modelo', [TomadorController::class, 'modelo'])->name('tomadores.modelo');
+        Route::get('/clientes/importar', [TomadorController::class, 'telaImportar'])->name('tomadores.importar.tela');
+        Route::post('/clientes/importar', [TomadorController::class, 'importar'])->name('tomadores.importar');
+        Route::get('/clientes/importar/{token}', [TomadorController::class, 'conferirImportacao'])->name('tomadores.importar.conferir');
+        Route::post('/clientes/importar/{token}', [TomadorController::class, 'confirmarImportacao'])->name('tomadores.importar.confirmar');
+        Route::delete('/clientes/importar/{token}', [TomadorController::class, 'cancelarImportacao'])->name('tomadores.importar.cancelar');
+        Route::get('/clientes/novo', [TomadorController::class, 'criar'])->name('tomadores.criar');
+        Route::post('/clientes', [TomadorController::class, 'store'])->name('tomadores.store');
+        Route::get('/clientes/{tomador}', [TomadorController::class, 'editar'])->name('tomadores.editar');
+        Route::put('/clientes/{tomador}', [TomadorController::class, 'update'])->name('tomadores.update');
+        Route::post('/clientes/{tomador}/situacao', [TomadorController::class, 'situacao'])->name('tomadores.situacao');
+        Route::delete('/clientes/{tomador}', [TomadorController::class, 'destroy'])->name('tomadores.destroy');
+    });
 
     // Cancelamento de NFS-e emitida (somente o dono)
     Route::get('/notas/{nota}/cancelar', [\App\Http\Controllers\NotaCancelamentoController::class, 'form'])->name('notas.cancelar.form');

@@ -12,6 +12,7 @@ use App\Models\Revenda;
 use App\Models\Tomador;
 use App\Models\User;
 use App\Support\Tenancy\ContaAtual;
+use App\Support\Tenancy\EmitenteAtual;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -106,6 +107,26 @@ class EmpresaAtivaTest extends TestCase
 
         $this->assertSame(2, Tomador::semIsolamento()->where('documento', '19566539000130')->count());
         $this->assertSame([$this->alfa->id, $this->beta->id], Tomador::semIsolamento()->orderBy('id')->pluck('emitente_id')->all());
+    }
+
+    public function test_sem_empresa_ativa_as_telas_de_tomador_nao_abrem(): void
+    {
+        $this->actingAs($this->user);
+        app(ContaAtual::class)->como($this->conta->id, fn () => Emitente::query()->update(['ativo' => false]));
+
+        $this->get(route('tomadores.index'))->assertRedirect(route('emitentes.index'));
+        $this->post(route('tomadores.store'), $this->dadosTomador())->assertRedirect(route('emitentes.index'));
+        $this->assertSame(0, Tomador::semIsolamento()->count());
+    }
+
+    public function test_cadastro_pendente_da_nota_usa_o_tomador_da_empresa_da_nota_e_nao_de_outra(): void
+    {
+        $this->tomador($this->beta, '52998224725', 'Cliente da Beta');   // só a Beta tem este documento cadastrado
+        $nota = $this->nota($this->alfa, 'Cliente');                      // nota da Alfa, sem tomador_id, sem empresa ativa (como num job)
+
+        $falta = app(EmitenteAtual::class)->como(null, fn () => \App\Services\Nfse\EnvioDeNotas::faltaNoCadastro($nota));
+
+        $this->assertSame(['cliente não cadastrado'], $falta);
     }
 
     public function test_modelos_baixados_sao_sempre_da_empresa_ativa(): void

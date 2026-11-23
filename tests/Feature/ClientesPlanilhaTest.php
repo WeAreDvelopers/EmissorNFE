@@ -33,6 +33,7 @@ class ClientesPlanilhaTest extends TestCase
         $this->conta = Conta::create(['revenda_id' => Revenda::first()->id, 'nome' => 'Moneycar', 'documento' => '11222333000181', 'email_financeiro' => 'f@x.com']);
         $this->conta->usuarios()->attach($this->user->id, ['papel' => Papel::Dono->value]);
         $this->user->forceFill(['conta_atual_id' => $this->conta->id])->save();
+        $this->emitenteDaConta();   // as telas de tomador exigem uma empresa ativa
     }
 
     /** @param array<int,array<int,string>> $linhas cada linha na ordem do modelo */
@@ -89,7 +90,7 @@ class ClientesPlanilhaTest extends TestCase
 
     private function emitenteDaConta(): \App\Models\Emitente
     {
-        return app(ContaAtual::class)->como($this->conta->id, fn () => \App\Models\Emitente::create([
+        return app(ContaAtual::class)->como($this->conta->id, fn () => \App\Models\Emitente::first() ?? \App\Models\Emitente::create([
             'cnpj' => '19534920000118', 'razao_social' => 'BR Controle Servicos de Gestao de Dados Ltda', 'codigo_municipio' => '3550308',
             'op_simples_nacional' => 3, 'regime_apuracao_sn' => 1, 'regime_especial' => 0, 'aliquota_simples' => 6, 'serie_dps' => '00001', 'ambiente' => 2,
         ]));

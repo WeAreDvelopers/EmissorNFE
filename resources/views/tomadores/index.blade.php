@@ -17,6 +17,7 @@
         </div>
 
         @error('planilha')<div role="alert" class="rounded-xl bg-warn-50 border border-warn-200 px-4 py-3 text-sm text-warn-900">{{ $message }}</div>@enderror
+        @if (session('ok'))<div role="status" class="rounded-xl bg-ok-50 border border-ok-200 px-4 py-3 text-sm text-ok-800">{{ session('ok') }}</div>@endif
         @if ($r = session('importacao_clientes'))
             <div role="status" class="card p-4 sm:p-5 space-y-2 border-2 border-brand-600">
                 <div class="font-semibold">Planilha {{ $r['arquivo'] }} importada</div>
@@ -88,6 +89,17 @@
                                             <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform {{ $t->ativo ? 'translate-x-6' : 'translate-x-1' }}"></span>
                                         </button>
                                     </form>
+                                    @if ($t->notas_total > 0)
+                                        <span class="btn-acao !px-0 w-[34px] opacity-40 cursor-not-allowed" title="Tem {{ $t->notas_total }} nota(s): não pode ser excluído, só inativado" aria-label="Excluir indisponível para {{ $t->nome }}" aria-disabled="true">
+                                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                                        </span>
+                                    @else
+                                        <form method="POST" action="{{ route('tomadores.destroy', $t) }}" class="inline-flex" onsubmit="return confirm('Excluir o cadastro de {{ e(addslashes($t->nome)) }}? Isso não pode ser desfeito.')">@csrf @method('DELETE')
+                                            <button type="submit" class="btn-acao !px-0 w-[34px] text-red-700" title="Excluir este cliente (só é possível porque ele não tem nenhuma nota)" aria-label="Excluir {{ $t->nome }}">
+                                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                                            </button>
+                                        </form>
+                                    @endif
                                 @endcan
                             </div>
                         </td>

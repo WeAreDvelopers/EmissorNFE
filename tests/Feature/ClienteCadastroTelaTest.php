@@ -34,6 +34,11 @@ class ClienteCadastroTelaTest extends TestCase
         $this->conta = Conta::create(['revenda_id' => Revenda::first()->id, 'nome' => 'Moneycar', 'documento' => '11222333000181', 'email_financeiro' => 'f@x.com']);
         $this->conta->usuarios()->attach($user->id, ['papel' => Papel::Dono->value]);
         $user->forceFill(['conta_atual_id' => $this->conta->id])->save();
+        // as telas de tomador exigem uma empresa ativa
+        app(ContaAtual::class)->como($this->conta->id, fn () => Emitente::create([
+            'cnpj' => '19534920000118', 'razao_social' => 'Moneycar Ltda', 'codigo_municipio' => '3550308',
+            'op_simples_nacional' => 3, 'regime_apuracao_sn' => 1, 'regime_especial' => 0, 'aliquota_simples' => 6, 'serie_dps' => '00001', 'ambiente' => 2,
+        ]));
         $this->actingAs($user);
     }
 
@@ -183,6 +188,29 @@ class ClienteCadastroTelaTest extends TestCase
             ->assertDontSee('data-acao-url', false);
     }
 
+    public function test_exclui_cliente_sem_nenhuma_nota_e_bloqueia_quem_tem_nota(): void
+    {
+        $this->post(route('tomadores.store'), $this->dados());
+        $t = Tomador::firstOrFail();
+
+        $this->get(route('tomadores.index'))->assertSee(route('tomadores.destroy', $t), false);
+        $this->delete(route('tomadores.destroy', $t))->assertRedirect(route('tomadores.index'))->assertSessionHas('ok');
+        $this->assertSame(0, Tomador::count());
+        $this->assertDatabaseHas('auditoria', ['acao' => 'cliente_excluido']);
+
+        // com qualquer nota (aqui rejeitada, não emitida): não exclui
+        $emitida = StatusNota::Rejeitada->value;
+        $this->post(route('tomadores.store'), $this->dados());
+        $t2 = Tomador::firstOrFail();
+        $emitente = \App\Models\Emitente::firstOrFail();
+        NotaFiscal::create([
+            'emitente_id' => $emitente->id, 'tomador_id' => $t2->id, 'tomador_documento' => $t2->documento, 'tomador_nome' => $t2->nome,
+            'serie_dps' => '00001', 'numero_dps' => 1, 'ambiente' => 2, 'status' => $emitida, 'codigo_servico' => '010302', 'descricao' => 'x', 'valor' => 10, 'data_competencia' => '2026-11-05',
+        ]);
+        $this->delete(route('tomadores.destroy', $t2))->assertSessionHasErrors('planilha');
+        $this->assertSame(1, Tomador::count());
+    }
+
     public function test_inativa_e_reativa_o_cadastro_sem_excluir_e_registra_historico(): void
     {
         $this->post(route('tomadores.store'), $this->dados());
@@ -221,7 +249,7 @@ class ClienteCadastroTelaTest extends TestCase
             'viacep.com.br/*' => Http::response(['cep' => '12220-000', 'logradouro' => 'Rua X', 'bairro' => 'Centro', 'localidade' => 'São José dos Campos', 'uf' => 'SP', 'ibge' => '3549904']),
         ]);
         $t = Tomador::create([
-            'conta_id' => $this->conta->id, 'documento' => '26824883000148', 'nome' => 'Gola Veiculos Ltda.', 'municipio' => 'S J dos Campos', 'uf' => 'SP',
+            'conta_id' => $this->conta->id, 'emitente_id' => Emitente::semIsolamento()->value('id'), 'documento' => '26824883000148', 'nome' => 'Gola Veiculos Ltda.', 'municipio' => 'S J dos Campos', 'uf' => 'SP',
             'cep' => '12220000', 'logradouro' => 'Rua X', 'numero' => '10', 'bairro' => 'Centro', 'pendente' => true,
         ]);
 
