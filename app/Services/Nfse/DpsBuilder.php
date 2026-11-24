@@ -3,6 +3,7 @@
 namespace App\Services\Nfse;
 
 use App\Models\NotaFiscal;
+use App\Support\TabelasDps;
 use DOMDocument;
 use DOMElement;
 
@@ -211,9 +212,17 @@ class DpsBuilder
         }
         $this->el($doc, $pis, 'tpRetPisCofins', (string) $pc['tp_ret']);
 
+        $retidos = array_intersect_key($ajustes, array_flip(['ret_cp', 'ret_irrf', 'ret_csll']));
+        // Padrão da empresa com CSLL retida: valor do serviço × alíquota cadastrada (E0724 exige o valor)
+        if (! isset($ajustes['pis_cofins']) && ! isset($retidos['ret_csll']) && TabelasDps::csllObrigatoria((int) $pc['tp_ret'])) {
+            if (($p['aliquota_csll'] ?? null) === null) {
+                throw new \RuntimeException('Alíquota da CSLL não configurada no emitente (o tipo de retenção escolhido retém a CSLL).');
+            }
+            $retidos['ret_csll'] = round($valorServico * (float) $p['aliquota_csll'] / 100, 2);
+        }
         foreach (['ret_cp' => 'vRetCP', 'ret_irrf' => 'vRetIRRF', 'ret_csll' => 'vRetCSLL'] as $chave => $tag) {
-            if (isset($ajustes[$chave])) {
-                $this->el($doc, $fed, $tag, $dec($ajustes[$chave]));
+            if (isset($retidos[$chave])) {
+                $this->el($doc, $fed, $tag, $dec($retidos[$chave]));
             }
         }
     }

@@ -134,6 +134,7 @@ class EmitenteController extends Controller
         $comPercentuais = in_array($modo, ['percentual', 'monetario'], true);
         $federal = $op !== 2;   // tributação federal: não optante e ME/EPP (MEI não pode, E0676)
         $pisComAliquota = $federal && $request->input('pis_cofins_cst', '00') !== '00';
+        $csllComAliquota = $federal && TabelasDps::csllObrigatoria((int) $request->input('tp_ret_pis_cofins', 0));
 
         $dados = $request->validate([
             'cnpj'                => ['required', fn ($a, $v, $f) => Documento::valido($v) && strlen(preg_replace('/\D/', '', $v)) === 14 ?: $f('CNPJ inválido.')],
@@ -170,8 +171,9 @@ class EmitenteController extends Controller
             'tributos_aprox.municipal' => ['nullable', $comPercentuais ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             // sem o campo (ME/EPP, que antes não tinha tributação federal) vale o padrão do Emissor Nacional: 00 - Nenhum e 0 - não retidos
             'pis_cofins_cst'      => ['nullable', Rule::in(array_keys(TabelasDps::CST_PIS_COFINS))],
-            // no padrão da empresa só entram os tipos de retenção sem CSLL retida (os demais pedem o valor em cada nota)
-            'tp_ret_pis_cofins'   => ['nullable', 'in:0,2'],
+            'tp_ret_pis_cofins'   => ['nullable', Rule::in(array_keys(TabelasDps::RETENCAO_PIS_COFINS))],
+            // tipos com CSLL retida (E0724) pedem a alíquota para calcular o valor retido de cada nota
+            'aliquota_csll'       => ['nullable', $csllComAliquota ? 'required' : 'nullable', 'numeric', $csllComAliquota ? 'gt:0' : 'min:0', 'max:100'],
             'aliquota_pis'        => ['nullable', $pisComAliquota ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             'aliquota_cofins'     => ['nullable', $pisComAliquota ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             'serie_dps'           => ['required', 'regex:/^\d{1,5}$/', fn ($a, $v, $f) => ((int) $v >= 1 && (int) $v <= 49999) ?: $f('Série deve estar entre 00001 e 49999 (E0010).')],
@@ -262,6 +264,9 @@ class EmitenteController extends Controller
         if (! $pisComAliquota) {
             $dados['aliquota_pis'] = $dados['aliquota_cofins'] = null;
         }
+        if (! $csllComAliquota) {
+            $dados['aliquota_csll'] = null;
+        }
         // A série é sempre a da empresa (planilhas e notas rápidas usam a numeração automática dela).
         // "Informar série e número" só diz se a nota manual pergunta os dois na emissão.
         $dados['informar_serie_dps'] = $request->boolean('informar_serie_dps');
@@ -307,7 +312,7 @@ class EmitenteController extends Controller
         // Campos fiscais que entram na trilha de auditoria (nunca a senha nem o arquivo do certificado)
         $campos = ['razao_social', 'cnpj', 'inscricao_municipal', 'codigo_municipio', 'codigo_servico_padrao', 'descricao_servico_padrao', 'codigo_nbs_padrao',
             'op_simples_nacional', 'regime_apuracao_sn', 'regime_especial', 'aliquota_simples', 'tributos_aprox', 'serie_dps', 'ambiente', 'enviar_email_automatico', 'email_copia', 'codigo_tributacao_municipal',
-            'modo_tributos_aprox', 'pis_cofins_cst', 'tp_ret_pis_cofins', 'aliquota_pis', 'aliquota_cofins',
+            'modo_tributos_aprox', 'pis_cofins_cst', 'tp_ret_pis_cofins', 'aliquota_pis', 'aliquota_cofins', 'aliquota_csll',
             'trib_issqn', 'tp_imunidade', 'retencao_issqn', 'deducao_tipo', 'deducao_valor', 'codigo_municipio_prestacao', 'local_prestacao', 'informar_serie_dps'];
         $antes = $novo ? [] : $emitente->only($campos);
         if (! $novo) {   // empresa antiga, sem escolha gravada: o padrão do regime conta como valor anterior (não é mudança)

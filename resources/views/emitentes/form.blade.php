@@ -12,6 +12,7 @@
             op: '{{ $op }}',
             modo: @js(old('modo_tributos_aprox', $emitente->exists ? $emitente->modoTributosAprox() : '')),
             cst: @js(old('pis_cofins_cst', $emitente->pis_cofins_cst ?: '00')),
+            tpRet: @js((string) old('tp_ret_pis_cofins', $emitente->tp_ret_pis_cofins ?? 0)),
             trib: @js((string) old('trib_issqn', $emitente->trib_issqn ?: 1)),
             codigos: @js(old('codigos', $emitente->listaCodigosMunicipais() ?: [['codigo' => '', 'descricao' => '', 'servico' => '']])),
             addCodigo() { this.codigos.push({ codigo: '', descricao: '', servico: '' }); },
@@ -322,11 +323,15 @@
                                     <option value="{{ $v }}" @selected(old('pis_cofins_cst', $emitente->pis_cofins_cst ?: '00') == $v)>{{ $v }} - {{ $r }}</option>
                                 @endforeach
                             </x-campo>
-                            <x-campo nome="tp_ret_pis_cofins" obrigatorio tipo="select" rotulo="Tipo de retenção do PIS/COFINS/CSLL" ajuda="Os tipos com retenção de CSLL pedem o valor em cada nota (nota completa personalizada).">
-                                @foreach ([0, 2] as $v)
-                                    <option value="{{ $v }}" @selected(old('tp_ret_pis_cofins', $emitente->tp_ret_pis_cofins ?? 0) == $v)>{{ $v }} - {{ \App\Support\TabelasDps::RETENCAO_PIS_COFINS[$v] }}</option>
+                            <x-campo nome="tp_ret_pis_cofins" obrigatorio tipo="select" rotulo="Tipo de retenção do PIS/COFINS/CSLL" x-model="tpRet">
+                                @foreach (\App\Support\TabelasDps::RETENCAO_PIS_COFINS as $v => $r)
+                                    <option value="{{ $v }}" @selected(old('tp_ret_pis_cofins', $emitente->tp_ret_pis_cofins ?? 0) == $v)>{{ $v }} - {{ $r }}</option>
                                 @endforeach
                             </x-campo>
+                        </div>
+                        <div x-show="![0, 2].includes(Number(tpRet))" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <x-campo nome="aliquota_csll" obrigatorio rotulo="Alíquota da CSLL retida (%)" tipo="number" step="0.01" :valor="$emitente->aliquota_csll" />
+                            <p class="sm:col-span-2 campo-ajuda">O valor da CSLL retida de cada nota é o valor do serviço × esta alíquota. Na nota completa personalizada dá para informar outro valor.</p>
                         </div>
                         <div x-show="cst !== '00'" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <x-campo nome="aliquota_pis" obrigatorio rotulo="Alíquota do PIS (%)" tipo="number" step="0.01" :valor="$emitente->aliquota_pis" />

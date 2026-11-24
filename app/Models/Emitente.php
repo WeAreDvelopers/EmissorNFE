@@ -19,7 +19,7 @@ class Emitente extends Model
         'op_simples_nacional', 'regime_apuracao_sn', 'regime_especial', 'aliquota_simples',
         'tributos_aprox', 'serie_dps', 'ambiente', 'certificado_arquivo', 'certificado_senha',
         'certificado_validade', 'logo_arquivo', 'ativo', 'enviar_email_automatico', 'email_copia', 'codigo_tributacao_municipal',
-        'modo_tributos_aprox', 'pis_cofins_cst', 'tp_ret_pis_cofins', 'aliquota_pis', 'aliquota_cofins',
+        'modo_tributos_aprox', 'pis_cofins_cst', 'tp_ret_pis_cofins', 'aliquota_pis', 'aliquota_cofins', 'aliquota_csll',
         'trib_issqn', 'tp_imunidade', 'retencao_issqn', 'deducao_tipo', 'deducao_valor', 'codigo_municipio_prestacao',
         'local_prestacao', 'informar_serie_dps',
     ];
@@ -84,6 +84,7 @@ class Emitente extends Model
             'tp_ret_pis_cofins'   => (int) $this->tp_ret_pis_cofins,
             'aliquota_pis'        => $this->aliquota_pis,
             'aliquota_cofins'     => $this->aliquota_cofins,
+            'aliquota_csll'       => $this->aliquota_csll,
         ];
     }
 
@@ -163,6 +164,7 @@ class Emitente extends Model
                 ['Situação tributária do PIS/COFINS', $cst.' - '.(TabelasDps::CST_PIS_COFINS[$cst] ?? ''), 'cadastro'],
                 ...($cst !== '00' ? [['Alíquotas do PIS / COFINS', $pct($this->aliquota_pis).' / '.$pct($this->aliquota_cofins), 'cadastro']] : []),
                 ['Tipo de retenção do PIS/COFINS/CSLL', (int) $this->tp_ret_pis_cofins.' - '.(TabelasDps::RETENCAO_PIS_COFINS[(int) $this->tp_ret_pis_cofins] ?? ''), 'cadastro'],
+                ...(TabelasDps::csllObrigatoria((int) $this->tp_ret_pis_cofins) ? [['Alíquota da CSLL retida', $pct($this->aliquota_csll), 'cadastro']] : []),
                 ['IRRF', 'sem preenchimento', 'por_nota'],
                 ['Contribuições sociais retidas', 'sem preenchimento', 'por_nota'],
                 ['Contribuição previdenciária retida', 'sem preenchimento', 'por_nota'],

@@ -393,6 +393,15 @@ class NotaManualCamposFiscaisTest extends TestCase
         $this->assertNull(NotaFiscal::firstOrFail()->parametros_dps);
     }
 
+    public function test_padrao_da_empresa_com_csll_retida_calcula_o_valor_pela_aliquota(): void
+    {
+        $this->emitente = $this->empresa(['cnpj' => '07445371000126', 'tp_ret_pis_cofins' => 9, 'aliquota_csll' => 1]);
+
+        $xml = (new DpsBuilder)->montar($this->nota([]));   // serviço de 10,00
+        $this->assertStringContainsString('<tpRetPisCofins>9</tpRetPisCofins></piscofins><vRetCSLL>0.10</vRetCSLL>', $xml);
+        $this->assertSame([], (new ValidadorXsd)->erros($xml));
+    }
+
     public function test_padrao_federal_da_empresa_vai_na_dps_e_pode_mudar_na_nota(): void
     {
         $this->emitente = $this->empresa(['cnpj' => '07445371000126', 'pis_cofins_cst' => '01', 'aliquota_pis' => 0.65, 'aliquota_cofins' => 3, 'tp_ret_pis_cofins' => 2]);
@@ -437,9 +446,14 @@ class NotaManualCamposFiscaisTest extends TestCase
         $dados2 = fn (array $e) => array_replace_recursive($dados([]), $e);
         $url = route('emitentes.update', $this->emitente);
 
-        // simples não vale para não optante (E0713); retenção com CSLL não entra no padrão; CST diferente de 00 pede alíquotas
+        // simples não vale para não optante (E0713); retenção com CSLL pede a alíquota da CSLL; CST diferente de 00 pede alíquotas
         $this->put($url, $dados2(['modo_tributos_aprox' => 'simples']))->assertSessionHasErrors('modo_tributos_aprox');
-        $this->put($url, $dados2(['tp_ret_pis_cofins' => '3']))->assertSessionHasErrors('tp_ret_pis_cofins');
+        $this->put($url, $dados2(['tp_ret_pis_cofins' => '10']))->assertSessionHasErrors('tp_ret_pis_cofins');
+        $this->put($url, $dados2(['tp_ret_pis_cofins' => '9']))->assertSessionHasErrors('aliquota_csll');
+        $this->put($url, $dados2(['tp_ret_pis_cofins' => '9', 'aliquota_csll' => '1']))->assertSessionHasNoErrors();
+        $this->assertEquals(1.0, (float) $this->emitente->fresh()->aliquota_csll);
+        $this->put($url, $dados2(['tp_ret_pis_cofins' => '2', 'aliquota_csll' => '1']))->assertSessionHasNoErrors();
+        $this->assertNull($this->emitente->fresh()->aliquota_csll);   // tipo sem CSLL retida limpa a alíquota
         $this->put($url, $dados2(['pis_cofins_cst' => '01']))->assertSessionHasErrors(['aliquota_pis', 'aliquota_cofins']);
         $this->put($url, $dados2(['tributos_aprox' => ['federal' => '']]))->assertSessionHasErrors('tributos_aprox.federal');
 
