@@ -108,7 +108,8 @@ class NotaManualCamposFiscaisTest extends TestCase
         $mei = $this->empresa(['cnpj' => '45723174000110', 'op_simples_nacional' => 2, 'tributos_aprox' => null]);
 
         $this->assertStringContainsString('Alíquota do Simples Nacional', json_encode($simples->camposFiscais(), JSON_UNESCAPED_UNICODE));
-        $this->assertStringNotContainsString('00 - Nenhum', json_encode($simples->camposFiscais(), JSON_UNESCAPED_UNICODE));
+        $this->assertStringContainsString('00 - Nenhum', json_encode($simples->camposFiscais(), JSON_UNESCAPED_UNICODE));   // ME/EPP também leva a tributação federal, como no portal
+        $this->assertStringNotContainsString('00 - Nenhum', json_encode($mei->camposFiscais(), JSON_UNESCAPED_UNICODE));
         $this->assertStringContainsString('Não informar (MEI)', json_encode($mei->camposFiscais(), JSON_UNESCAPED_UNICODE));
         $this->assertStringContainsString('não se aplica ao MEI', json_encode($mei->camposFiscais(), JSON_UNESCAPED_UNICODE));
     }
@@ -279,11 +280,19 @@ class NotaManualCamposFiscaisTest extends TestCase
         ], NotaFiscal::firstOrFail()->parametros_dps);
     }
 
-    public function test_federal_nao_se_aplica_a_mei_nem_ao_simples(): void
+    public function test_federal_nao_se_aplica_ao_mei_mas_vale_para_me_epp(): void
     {
+        // ME/EPP: o IRRF informado na nota completa é gravado, como no portal
         $this->emitente = $this->empresa(['cnpj' => '07445371000126', 'op_simples_nacional' => 3, 'regime_apuracao_sn' => 1, 'aliquota_simples' => 6, 'tributos_aprox' => null]);
+        $this->emitirCom($this->aj(['aliquota_simples' => '6', 'ret_irrf' => '5']))->assertRedirectContains('/resultado');
+        $this->assertEquals(['ret_irrf' => 5.0], NotaFiscal::firstOrFail()->parametros_dps);
+    }
+
+    public function test_federal_enviado_por_engano_para_mei_e_ignorado(): void
+    {
+        $this->emitente = $this->empresa(['cnpj' => '45723174000110', 'op_simples_nacional' => 2, 'tributos_aprox' => null]);
         // campos federais enviados por engano são ignorados: nada é gravado e a DPS segue sem tribFed
-        $this->emitirCom($this->aj(['aliquota_simples' => '6', 'pis_cst' => '01', 'ret_irrf' => '5']))->assertRedirectContains('/resultado');
+        $this->emitirCom($this->aj(['pis_cst' => '01', 'ret_irrf' => '5']))->assertRedirectContains('/resultado');
 
         $this->assertNull(NotaFiscal::firstOrFail()->parametros_dps);
     }

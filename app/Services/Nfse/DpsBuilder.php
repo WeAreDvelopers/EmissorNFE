@@ -177,7 +177,7 @@ class DpsBuilder
     }
 
     /**
-     * Tributação federal (só não optante; MEI não pode, E0676, e o optante do Simples segue sem o grupo).
+     * Tributação federal (não optante e ME/EPP, como no Emissor Nacional; MEI não pode, E0676).
      * Vale o padrão da empresa, como no Emissor Nacional: situação do PIS/COFINS (padrão "00 - Nenhum") e tipo de retenção
      * (padrão "0 - não retidos"); IRRF, contribuição social e previdenciária retidas ficam sem preenchimento.
      * Com situação diferente de 00 a base é o valor do serviço e as alíquotas vêm da empresa.
@@ -185,8 +185,8 @@ class DpsBuilder
      */
     private function tributacaoFederal(DOMDocument $doc, DOMElement $trib, array $p, array $ajustes = [], float $valorServico = 0.0): void
     {
-        if ((int) $p['op_simples_nacional'] !== 1) {
-            return;
+        if ((int) $p['op_simples_nacional'] === 2) {
+            return;   // MEI não pode informar tributos federais (E0676)
         }
 
         $dec = fn ($v) => number_format((float) $v, 2, '.', '');

@@ -132,7 +132,7 @@ class EmitenteController extends Controller
         $permitidos = Emitente::modosPermitidos($op);
         $modo = in_array($request->input('modo_tributos_aprox'), $permitidos, true) ? $request->input('modo_tributos_aprox') : $permitidos[0];
         $comPercentuais = in_array($modo, ['percentual', 'monetario'], true);
-        $federal = $op === 1;
+        $federal = $op !== 2;   // tributação federal: não optante e ME/EPP (MEI não pode, E0676)
         $pisComAliquota = $federal && $request->input('pis_cofins_cst', '00') !== '00';
 
         $dados = $request->validate([
@@ -168,9 +168,10 @@ class EmitenteController extends Controller
             'tributos_aprox.federal'   => ['nullable', $comPercentuais ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             'tributos_aprox.estadual'  => ['nullable', $comPercentuais ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             'tributos_aprox.municipal' => ['nullable', $comPercentuais ? 'required' : 'nullable', 'numeric', 'between:0,100'],
-            'pis_cofins_cst'      => [$federal ? 'required' : 'nullable', Rule::in(array_keys(TabelasDps::CST_PIS_COFINS))],
+            // sem o campo (ME/EPP, que antes não tinha tributação federal) vale o padrão do Emissor Nacional: 00 - Nenhum e 0 - não retidos
+            'pis_cofins_cst'      => ['nullable', Rule::in(array_keys(TabelasDps::CST_PIS_COFINS))],
             // no padrão da empresa só entram os tipos de retenção sem CSLL retida (os demais pedem o valor em cada nota)
-            'tp_ret_pis_cofins'   => [$federal ? 'required' : 'nullable', 'in:0,2'],
+            'tp_ret_pis_cofins'   => ['nullable', 'in:0,2'],
             'aliquota_pis'        => ['nullable', $pisComAliquota ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             'aliquota_cofins'     => ['nullable', $pisComAliquota ? 'required' : 'nullable', 'numeric', 'between:0,100'],
             'serie_dps'           => ['required', 'regex:/^\d{1,5}$/', fn ($a, $v, $f) => ((int) $v >= 1 && (int) $v <= 49999) ?: $f('Série deve estar entre 00001 e 49999 (E0010).')],
@@ -251,9 +252,12 @@ class EmitenteController extends Controller
         if ($op !== 3) {
             $dados['regime_apuracao_sn'] = null;
         }
-        if (! $federal) {   // tributação federal só existe para o não optante
+        if (! $federal) {   // tributação federal não existe para o MEI
             $dados['pis_cofins_cst'] = '00';
             $dados['tp_ret_pis_cofins'] = 0;
+        } else {
+            $dados['pis_cofins_cst'] = $dados['pis_cofins_cst'] ?? '00';
+            $dados['tp_ret_pis_cofins'] = (int) ($dados['tp_ret_pis_cofins'] ?? 0);
         }
         if (! $pisComAliquota) {
             $dados['aliquota_pis'] = $dados['aliquota_cofins'] = null;

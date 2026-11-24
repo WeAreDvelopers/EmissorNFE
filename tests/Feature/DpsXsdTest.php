@@ -79,9 +79,9 @@ class DpsXsdTest extends TestCase
         }
     }
 
-    public function test_nao_optante_leva_tributacao_federal_do_portal_e_os_demais_nao(): void
+    public function test_nao_optante_e_me_epp_levam_tributacao_federal_do_portal_e_o_mei_nao(): void
     {
-        foreach ([1 => true, 2 => false, 3 => false] as $regime => $leva) {
+        foreach ([1 => true, 2 => false, 3 => true] as $regime => $leva) {
             $xml = (new DpsBuilder)->montar($this->nota([], [
                 'op_simples_nacional' => $regime,
                 'tributos_aprox' => ['federal' => 13.45, 'estadual' => 0, 'municipal' => 2.70],

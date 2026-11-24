@@ -328,59 +328,59 @@
                         <p class="campo-ajuda" x-show="adv.trib_issqn != '1'" x-cloak>Com imunidade ou não incidência não há regime especial, retenção nem dedução.</p>
                     </div>
 
-                    {{-- Tributação federal (só não optante) --}}
-                    <div class="space-y-3" x-show="f.op == 1">
+                    {{-- Tributação federal (não optante e ME/EPP; MEI não tem) --}}
+                    <div class="space-y-3" x-show="f.op != 2">
                         <h3 class="text-base font-semibold">Tributação federal</h3>
                         <div class="grid gap-3 sm:grid-cols-2">
                             <div>
                                 <label for="aj-cst" class="campo-rotulo">Situação tributária do PIS/COFINS</label>
-                                <select id="aj-cst" name="ajustes[pis_cst]" x-model="adv.pis_cst" :disabled="!avancado || f.op != 1" class="campo-entrada">
+                                <select id="aj-cst" name="ajustes[pis_cst]" x-model="adv.pis_cst" :disabled="!avancado || f.op == 2" class="campo-entrada">
                                     @foreach (\App\Support\TabelasDps::CST_PIS_COFINS as $v => $r)<option value="{{ $v }}">{{ $v }} - {{ $r }}</option>@endforeach
                                 </select>
                             </div>
                             <div>
                                 <label for="aj-pret" class="campo-rotulo">Tipo de retenção do PIS/COFINS/CSLL</label>
-                                <select id="aj-pret" name="ajustes[pis_ret]" x-model="adv.pis_ret" :disabled="!avancado || f.op != 1" class="campo-entrada">
+                                <select id="aj-pret" name="ajustes[pis_ret]" x-model="adv.pis_ret" :disabled="!avancado || f.op == 2" class="campo-entrada">
                                     @foreach (\App\Support\TabelasDps::RETENCAO_PIS_COFINS as $v => $r)<option value="{{ $v }}">{{ $v }} - {{ $r }}</option>@endforeach
                                 </select>
                             </div>
                             <div class="sm:col-span-2 grid gap-3 sm:grid-cols-3" x-show="adv.pis_cst != '00'" x-cloak>
                                 <div>
                                     <label for="aj-pbc" class="campo-rotulo">Base de cálculo do PIS/COFINS (R$)</label>
-                                    <input id="aj-pbc" name="ajustes[pis_bc]" x-model="adv.pis_bc" :disabled="!avancado || f.op != 1" inputmode="decimal" placeholder="Em branco = valor do serviço" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_bc')])>
+                                    <input id="aj-pbc" name="ajustes[pis_bc]" x-model="adv.pis_bc" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = valor do serviço" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_bc')])>
                                     @if ($erro('ajustes.pis_bc'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.pis_bc') }}</p>@endif
                                 </div>
                                 <div>
                                     <label for="aj-ppis" class="campo-rotulo">Alíquota do PIS (%)</label>
-                                    <input id="aj-ppis" name="ajustes[pis_aliq_pis]" x-model="adv.pis_aliq_pis" :disabled="!avancado || f.op != 1" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_aliq_pis')])>
+                                    <input id="aj-ppis" name="ajustes[pis_aliq_pis]" x-model="adv.pis_aliq_pis" :disabled="!avancado || f.op == 2" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_aliq_pis')])>
                                     @if ($erro('ajustes.pis_aliq_pis'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.pis_aliq_pis') }}</p>@endif
                                 </div>
                                 <div>
                                     <label for="aj-pcof" class="campo-rotulo">Alíquota da COFINS (%)</label>
-                                    <input id="aj-pcof" name="ajustes[pis_aliq_cofins]" x-model="adv.pis_aliq_cofins" :disabled="!avancado || f.op != 1" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_aliq_cofins')])>
+                                    <input id="aj-pcof" name="ajustes[pis_aliq_cofins]" x-model="adv.pis_aliq_cofins" :disabled="!avancado || f.op == 2" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_aliq_cofins')])>
                                     @if ($erro('ajustes.pis_aliq_cofins'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.pis_aliq_cofins') }}</p>@endif
                                 </div>
                                 <p class="sm:col-span-3 campo-ajuda">O valor do PIS e da COFINS é calculado (base × alíquota).</p>
                             </div>
                             <div>
                                 <label for="aj-irrf" class="campo-rotulo">IRRF retido (R$)</label>
-                                <input id="aj-irrf" name="ajustes[ret_irrf]" x-model="adv.ret_irrf" :disabled="!avancado || f.op != 1" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_irrf')])>
+                                <input id="aj-irrf" name="ajustes[ret_irrf]" x-model="adv.ret_irrf" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_irrf')])>
                                 @if ($erro('ajustes.ret_irrf'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.ret_irrf') }}</p>@endif
                             </div>
                             <div>
                                 <label for="aj-cp" class="campo-rotulo">Contribuição previdenciária retida (R$)</label>
-                                <input id="aj-cp" name="ajustes[ret_cp]" x-model="adv.ret_cp" :disabled="!avancado || f.op != 1" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_cp')])>
+                                <input id="aj-cp" name="ajustes[ret_cp]" x-model="adv.ret_cp" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_cp')])>
                                 @if ($erro('ajustes.ret_cp'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.ret_cp') }}</p>@endif
                             </div>
                             <div x-show="adv.pis_ret != '0'" x-cloak>
                                 <label for="aj-csll" class="campo-rotulo">Contribuições sociais retidas - CSLL (R$)</label>
-                                <input id="aj-csll" name="ajustes[ret_csll]" x-model="adv.ret_csll" :disabled="!avancado || f.op != 1" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_csll')])>
+                                <input id="aj-csll" name="ajustes[ret_csll]" x-model="adv.ret_csll" :disabled="!avancado || f.op == 2" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_csll')])>
                                 @if ($erro('ajustes.ret_csll'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.ret_csll') }}</p>@endif
                                 <p class="campo-ajuda">Obrigatória nos tipos de retenção que incluem CSLL (exceto o 2).</p>
                             </div>
                         </div>
                     </div>
-                    <p class="text-[13px] text-ink-600" x-show="f.op != 1">Tributação federal (PIS/COFINS, IRRF e contribuições): <span x-text="f.op == 2 ? 'não se aplica ao MEI.' : 'não é informada para empresa optante do Simples Nacional.'"></span></p>
+                    <p class="text-[13px] text-ink-600" x-show="f.op == 2">Tributação federal (PIS/COFINS, IRRF e contribuições): não se aplica ao MEI.</p>
 
                     {{-- Valor aproximado dos tributos: as formas que o Emissor Nacional oferece para o regime da empresa --}}
                     <div class="space-y-3">

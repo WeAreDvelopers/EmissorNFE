@@ -496,7 +496,7 @@ class NotaManualController extends Controller
                 $regras["ajustes.val_{$k}"] = ['nullable', 'numeric', 'gte:0', 'lte:'.max($valorNota, 0.01)];   // E0702 a E0704
             }
         }
-        if ($op === 1) {
+        if ($op !== 2) {   // tributação federal: não optante e ME/EPP
             $regras['ajustes.pis_cst'] = ['required', Rule::in(array_keys(TabelasDps::CST_PIS_COFINS))];
             $regras['ajustes.pis_ret'] = ['required', 'in:0,1,2,3,4,5,6,7,8,9'];
             $regras['ajustes.ret_irrf'] = $dinheiro;
@@ -558,7 +558,7 @@ class NotaManualController extends Controller
                 }
             }
 
-            if ($op === 1) {   // retenções federais (E0720, E0724)
+            if ($op !== 2) {   // retenções federais (E0720, E0724)
                 $csll = trim((string) ($in['ret_csll'] ?? ''));
                 if (in_array($pisRet, TabelasDps::CSLL_PROIBIDA, true) && $csll !== '') {
                     $erro('ret_csll', 'Com o tipo de retenção "'.TabelasDps::RETENCAO_PIS_COFINS[0].'" a CSLL retida não pode ser informada.');
@@ -639,7 +639,7 @@ class NotaManualController extends Controller
                 }
             }
         }
-        if ($op === 1) {
+        if ($op !== 2) {
             $bc = trim((string) ($in['pis_bc'] ?? '')) !== '' ? $num($in['pis_bc']) : $valorNota;
             $mudouPis = $cst !== $base['pis_cst'] || $pisRet !== (int) $base['pis_ret']
                 || ($cst !== '00' && (trim((string) ($in['pis_bc'] ?? '')) !== '' || $num($in['pis_aliq_pis']) !== $num($base['pis_aliq_pis']) || $num($in['pis_aliq_cofins']) !== $num($base['pis_aliq_cofins'])));

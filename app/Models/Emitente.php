@@ -159,7 +159,7 @@ class Emitente extends Model
 
         $cst = $this->pis_cofins_cst ?: '00';
         $federal = match ($op) {
-            1 => [
+            1, 3 => [
                 ['Situação tributária do PIS/COFINS', $cst.' - '.(TabelasDps::CST_PIS_COFINS[$cst] ?? ''), 'cadastro'],
                 ...($cst !== '00' ? [['Alíquotas do PIS / COFINS', $pct($this->aliquota_pis).' / '.$pct($this->aliquota_cofins), 'cadastro']] : []),
                 ['Tipo de retenção do PIS/COFINS/CSLL', (int) $this->tp_ret_pis_cofins.' - '.(TabelasDps::RETENCAO_PIS_COFINS[(int) $this->tp_ret_pis_cofins] ?? ''), 'cadastro'],
@@ -167,7 +167,7 @@ class Emitente extends Model
                 ['Contribuições sociais retidas', 'sem preenchimento', 'por_nota'],
                 ['Contribuição previdenciária retida', 'sem preenchimento', 'por_nota'],
             ],
-            default => [['Tributação federal (PIS/COFINS, IRRF, contribuições)', $op === 2 ? 'não se aplica ao MEI' : 'não informada: tributos federais já dentro do Simples Nacional', 'fixo']],
+            default => [['Tributação federal (PIS/COFINS, IRRF, contribuições)', 'não se aplica ao MEI', 'fixo']],
         };
 
         $modo = $this->modoTributosAprox();

@@ -313,8 +313,8 @@
                         <p class="campo-ajuda" x-show="modoAtual === 'monetario'">Os valores em R$ são preenchidos em cada nota. Nas notas importadas por planilha o valor é calculado com estes percentuais.</p>
                     </div>
 
-                    {{-- Tributação federal padrão (só não optante) --}}
-                    <div x-show="op == 1" x-cloak class="space-y-3 pt-2">
+                    {{-- Tributação federal padrão (não optante e ME/EPP; MEI não tem) --}}
+                    <div x-show="op != 2" x-cloak class="space-y-3 pt-2">
                         <h3 class="text-sm font-semibold">Tributação federal</h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <x-campo nome="pis_cofins_cst" obrigatorio tipo="select" rotulo="Situação tributária do PIS/COFINS" x-model="cst">
