@@ -8,8 +8,8 @@ return [
 
     // 1 = Produção, 2 = Produção Restrita (homologação) — o emitente escolhe o seu
     'urls' => [
-        1 => ['sefin' => 'https://sefin.nfse.gov.br/SefinNacional'],
-        2 => ['sefin' => 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional'],
+        1 => ['sefin' => 'https://sefin.nfse.gov.br/SefinNacional', 'adn' => 'https://adn.nfse.gov.br/contribuintes'],
+        2 => ['sefin' => 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional', 'adn' => 'https://adn.producaorestrita.nfse.gov.br/contribuintes'],
     ],
 
     // TSVerAplic: 1 a 20 caracteres. Um valor maior no .env derrubaria toda emissão no XSD, então corta em 20.
