@@ -13,7 +13,7 @@
         <form method="GET" class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-[220px]">
                 <label for="q" class="campo-rotulo">Buscar</label>
-                <input id="q" name="q" value="{{ $busca }}" placeholder="Nome, CNPJ/CPF ou e-mail" class="campo-entrada" autocomplete="off">
+                <input id="q" name="q" x-mascara="busca" value="{{ $busca }}" placeholder="Nome, CNPJ/CPF ou e-mail" class="campo-entrada" autocomplete="off">
             </div>
             <div>
                 <label for="situacao" class="campo-rotulo">Situação</label>

@@ -261,7 +261,7 @@ class CancelamentoEmailAutomaticoTest extends TestCase
         $this->nota(['valor' => 900, 'status' => StatusNota::Cancelada, 'cancelada_em' => now(), 'cancelamento_motivo' => 'Erro de digitação no valor', 'numero_nfse' => '8']);
         $this->actingAs($this->dono);
 
-        $this->get(route('relatorios.index', ['mes' => '2026-11']))->assertOk()->assertSee('R$ 100,00')->assertDontSee('R$ 1.000,00');
+        $this->get(route('inicio', ['mes' => '2026-11']))->assertOk()->assertSee('R$ 100,00')->assertDontSee('R$ 1.000,00');
         $this->get(route('notas.index'))->assertOk()->assertSee('Cancelada em');
         $this->get(route('notas.cancelar.form', NotaFiscal::where('status', StatusNota::Cancelada)->firstOrFail()))->assertRedirect(route('notas.index', ['q' => '8']));   // já cancelada: volta para Notas com aviso
     }

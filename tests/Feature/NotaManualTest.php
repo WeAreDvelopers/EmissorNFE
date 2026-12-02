@@ -85,6 +85,14 @@ class NotaManualTest extends TestCase
         Queue::assertPushed(EmitirNfseJob::class);
     }
 
+    public function test_nome_fantasia_do_cliente_e_gravado_no_cadastro(): void
+    {
+        $this->actingAs($this->user)->post(route('notas.manual.store'), $this->dados(['tomador_nome_fantasia' => 'Malix Motors']))
+            ->assertRedirectContains('/resultado')->assertSessionHasNoErrors();
+
+        $this->assertSame('Malix Motors', Tomador::firstOrFail()->nome_fantasia);
+    }
+
     public function test_nota_com_destinatario_exige_endereco_completo_e_valido(): void
     {
         $semEndereco = ['cep' => '', 'logradouro' => '', 'numero' => '', 'bairro' => '', 'municipio' => '', 'uf' => ''];
@@ -153,6 +161,16 @@ class NotaManualTest extends TestCase
 
         $this->assertSame(0, NotaFiscal::count());
         $this->assertSame(0, Tomador::count());
+    }
+
+    public function test_nota_sem_valor_mostra_o_erro_em_pop_up(): void
+    {
+        foreach (['notas.manual.conferir', 'notas.manual.store'] as $rota) {
+            $r = $this->actingAs($this->user)->followingRedirects()->post(route($rota), $this->dados(['valor' => '']));
+            $r->assertOk()->assertSee('role="alertdialog"', false)->assertSee('Atenção: confira antes de continuar');
+            $this->assertStringContainsString('valor', mb_strtolower(strip_tags(substr($r->getContent(), strpos($r->getContent(), 'role="alertdialog"')))));
+        }
+        $this->assertSame(0, NotaFiscal::count());
     }
 
     public function test_sem_destinatario_nao_exige_cliente(): void

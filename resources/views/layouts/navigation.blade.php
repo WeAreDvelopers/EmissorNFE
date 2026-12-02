@@ -28,6 +28,7 @@
         'usuarios' => 'M17 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M10 11a4 4 0 100-8 4 4 0 000 8zM21 20v-1a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
         'visao'    => 'M4 20V10M10 20V4M16 20v-7M22 20H2',
         'nova'     => 'M12 5v14M5 12h14',
+        'raio'     => 'M13 2L4 14h7l-1 8 9-12h-7l1-8z',
         'notas'    => 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
     ];
 
@@ -41,11 +42,9 @@
         $grupos = [
             'Notas' => [
                 ['inicio', 'Início', 'consultar', 'inicio', 'inicio'],
-                ['notas.manual', 'Emitir nota', 'emitir', 'notas.manual*', 'nova'],
-                ['importacoes.index', 'Importações', 'consultar', 'importacoes.*', 'lotes'],
-                ['notas.index', 'Notas', 'consultar', 'notas.index', 'notas'],
+                ['notas.manual', 'Nota Rápida', 'emitir', 'notas.manual*', 'raio'],
+                ['notas.index', 'Notas', 'consultar', 'notas.index|importacoes.*', 'notas'],
                 ['tomadores.index', 'Tomadores (Clientes)', 'consultar', 'tomadores.*', 'clientes'],
-                ['relatorios.index', 'Relatório do mês', 'consultar', 'relatorios.*', 'visao'],
             ],
             'Conta' => [
                 ['creditos.index', 'Créditos', 'consultar', 'creditos.*', 'creditos'],
@@ -103,7 +102,7 @@
                     <div class="px-3 pb-1.5 text-[13px] text-casca-texto/70">{{ $titulo }}</div>
                     <ul class="space-y-0.5">
                         @foreach ($links as [$rota, $rotulo, , $ativo, $icone])
-                            @php $on = request()->routeIs($ativo); @endphp
+                            @php $on = request()->routeIs(...explode('|', $ativo)); @endphp
                             <li>
                                 <a href="{{ route($rota) }}" @if ($on) aria-current="page" @endif
                                    @class(['flex items-center gap-3 min-h-[44px] px-3 rounded-lg text-[15px] font-medium no-underline transition-colors', 'bg-casca-600 text-white shadow-[inset_3px_0_0_#5FD1A0]' => $on, 'text-casca-texto hover:bg-white/10 hover:text-white' => ! $on])>

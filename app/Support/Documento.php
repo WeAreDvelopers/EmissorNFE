@@ -31,6 +31,23 @@ class Documento
         };
     }
 
+    /** (11) 2345-6789 (fixo) ou (11) 91234-5678 (celular); aceita +55 e número sem DDD. Fora disso devolve como veio. */
+    public static function telefone(?string $tel): string
+    {
+        $d = preg_replace('/\D/', '', (string) $tel);
+        if (strlen($d) > 11 && str_starts_with($d, '55')) {
+            $d = substr($d, 2);
+        }
+
+        return match (strlen($d)) {
+            11 => preg_replace('/(\d{2})(\d{5})(\d{4})/', '($1) $2-$3', $d),
+            10 => preg_replace('/(\d{2})(\d{4})(\d{4})/', '($1) $2-$3', $d),
+            9  => preg_replace('/(\d{5})(\d{4})/', '$1-$2', $d),
+            8  => preg_replace('/(\d{4})(\d{4})/', '$1-$2', $d),
+            default => (string) $tel,
+        };
+    }
+
     private static function cpf(string $c): bool
     {
         if (preg_match('/^(\d)\1{10}$/', $c)) {

@@ -351,7 +351,7 @@
                                         <div class="font-medium text-sm">Editando a linha {{ $l->linha_planilha }} <span class="text-ink-600 font-normal">· a mudança vale só para o envio; sua planilha original não é alterada.</span></div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                             <label class="text-xs text-ink-600">CPF ou CNPJ do cliente
-                                                <input name="tomador_documento" value="{{ $v('tomador_documento', \App\Support\Documento::formatar($l->tomador_documento)) }}" class="{{ $entrada }} font-mono">
+                                                <input name="tomador_documento" x-mascara="doc" maxlength="18" value="{{ $v('tomador_documento', \App\Support\Documento::formatar($l->tomador_documento)) }}" class="{{ $entrada }} font-mono">
                                             </label>
                                             <label class="text-xs text-ink-600 lg:col-span-2">Nome ou razão social
                                                 <input name="tomador_nome" value="{{ $v('tomador_nome', $l->tomador_nome) }}" class="{{ $entrada }}">

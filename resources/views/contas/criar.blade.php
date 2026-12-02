@@ -9,7 +9,7 @@
         <form method="POST" action="{{ route('contas.store') }}" class="card p-6 space-y-4">
             @csrf
             <x-campo nome="nome" rotulo="Nome da conta (empresa ou escritório)" required />
-            <x-campo nome="documento" rotulo="CPF ou CNPJ de quem paga" mono required />
+            <x-campo nome="documento" rotulo="CPF ou CNPJ de quem paga" mono required inputmode="numeric" maxlength="18" autocomplete="off" x-mascara="doc" />
             <x-campo nome="email_financeiro" rotulo="E-mail financeiro" tipo="email" :valor="auth()->user()->email" ajuda="Recibos e avisos de saldo vão para este e-mail." required />
             <button class="btn btn-primary btn-lg">Criar conta</button>
         </form>

@@ -127,6 +127,7 @@ Route::middleware(['auth', 'conta'])->group(function () {
     // Consulta de notas (todos os lotes), conferência na SEFIN e relatório mensal
     Route::get('/notas', [NotaConsultaController::class, 'index'])->name('notas.index');
     Route::post('/notas/{nota}/conciliar', [NotaConsultaController::class, 'conciliar'])->name('notas.conciliar');
+    Route::get('/notas-recebidas', [\App\Http\Controllers\NotaRecebidaController::class, 'index'])->name('notas.recebidas');
     Route::get('/relatorios', [RelatorioController::class, 'index'])->name('relatorios.index');
     Route::get('/relatorios/csv', [RelatorioController::class, 'csv'])->name('relatorios.csv');
 

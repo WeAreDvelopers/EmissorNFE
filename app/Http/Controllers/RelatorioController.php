@@ -3,48 +3,27 @@
 namespace App\Http\Controllers;
 
 use App\Enums\StatusNota;
-use App\Models\Emitente;
 use App\Models\NotaFiscal;
+use App\Support\PeriodoRelatorio;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
-/** Relatório mensal por competência (para o contador): totais, por cliente, por dia, e exportação em CSV. */
+/** Exportação em CSV das notas emitidas no período (por competência); o painel em si fica na página Início. */
 class RelatorioController extends Controller
 {
+    /** O relatório virou o painel da página Início; esta rota só leva para lá (mantém links antigos). */
     public function index(Request $request)
     {
-        $this->authorize('consultar');
-        [$inicio, $fim, $mes] = $this->periodo($request);
-
-        $ambiente = $this->ambiente();
-        $base = fn () => NotaFiscal::query()->doAmbiente($ambiente)->whereBetween('data_competencia', [$inicio, $fim]);
-        $emitidas = fn () => $base()->where('status', StatusNota::Emitida);
-
-        $porStatus = $base()->where('status', '!=', StatusNota::Rascunho)->selectRaw('status, count(*) as qtd')->groupBy('status')->pluck('qtd', 'status');
-
-        return view('relatorios.index', [
-            'mes'        => $mes,
-            'inicio'     => Carbon::parse($inicio),
-            'empresa'    => app(\App\Support\Tenancy\EmitenteAtual::class)->emitente(),
-            'qtdEmitidas' => (int) $emitidas()->count(),
-            'valorEmitido' => (float) $emitidas()->sum('valor'),
-            'recusadas'  => (int) ($porStatus[StatusNota::Rejeitada->value] ?? 0),
-            'invalidas'  => (int) ($porStatus[StatusNota::Invalida->value] ?? 0),
-            'falhas'     => (int) ($porStatus[StatusNota::Falhou->value] ?? 0),
-            'andamento'  => (int) collect(StatusNota::andamento())->sum(fn ($s) => $porStatus[$s->value] ?? 0),
-            'semDestinatario' => (float) $emitidas()->where('sem_tomador', true)->sum('valor'),
-            'porCliente' => $emitidas()->selectRaw('sem_tomador, tomador_documento, max(tomador_nome) as nome, count(*) as qtd, sum(valor) as total')
-                ->groupBy('sem_tomador', 'tomador_documento')->orderByDesc('total')->limit(50)->get(),
-            'porDia'     => $emitidas()->selectRaw('data_competencia as dia, count(*) as qtd, sum(valor) as total')->groupBy('data_competencia')->orderBy('data_competencia')->get(),
-        ]);
+        return redirect()->route('inicio', $request->only('mes', 'de', 'ate'));
     }
 
-    /** CSV das notas emitidas do mês (abre direto no Excel: UTF-8 com BOM e ponto e vírgula). */
+    /** CSV das notas emitidas no período (abre direto no Excel: UTF-8 com BOM e ponto e vírgula). */
     public function csv(Request $request)
     {
         $this->authorize('consultar');
-        [$inicio, $fim, $mes] = $this->periodo($request);
+        $p = PeriodoRelatorio::daRequisicao($request);
+        [$inicio, $fim] = [$p->inicio->toDateString(), $p->fim->toDateString()];
+        $mes = $p->inicio->isSameDay($p->inicio->copy()->startOfMonth()) && $p->fim->isSameDay($p->inicio->copy()->endOfMonth())
+            ? $p->inicio->format('Y-m') : $inicio.'_a_'.$fim;
 
         $notas = NotaFiscal::with('emitente')->doAmbiente($this->ambiente())->where('status', StatusNota::Emitida)->whereBetween('data_competencia', [$inicio, $fim])
             ->orderBy('data_competencia')->orderBy('id');
@@ -70,14 +49,5 @@ class RelatorioController extends Controller
     private function ambiente(): ?int
     {
         return ((int) app(\App\Support\Tenancy\EmitenteAtual::class)->emitente()?->ambiente) ?: null;
-    }
-
-    /** @return array{0:string,1:string,2:string} início, fim (datas) e o mês no formato AAAA-MM */
-    private function periodo(Request $request): array
-    {
-        $mes = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('mes')) ? $request->query('mes') : now()->format('Y-m');
-        $d = Carbon::createFromFormat('Y-m-d', $mes.'-01')->startOfMonth();
-
-        return [$d->toDateString(), $d->copy()->endOfMonth()->toDateString(), $mes];
     }
 }

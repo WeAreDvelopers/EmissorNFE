@@ -84,6 +84,8 @@ Alpine.data('notaManual', (cfg) => ({
         }
     },
     init() {
+        // Foco inicial no primeiro campo da tela (a empresa, se houver mais de uma; senão a busca de cliente); sem destinatário a busca some e o foco vai para o valor
+        this.$nextTick(() => (document.getElementById('emitente_id') || document.getElementById(this.semTomador ? 'valor' : 'busca-cliente'))?.focus({ preventScroll: true }));
         this.$watch('emitente', () => {
             this.adv = this.padroesFiscais();   // outra empresa: os valores do formulário seguem o cadastro dela
             this.cod = this.f.cod_trib_mun || '';
@@ -109,7 +111,7 @@ Alpine.data('notaManual', (cfg) => ({
         } catch (e) { /* busca cancelada ou sem rede: mantém o que estava */ }
     },
     escolherCliente(c) {
-        this.doc = c.documento; this.nome = c.nome; this.email = c.email || '';
+        this.doc = window.mascarar('doc', c.documento); this.nome = c.nome; this.fantasia = c.fantasia || ''; this.email = c.email || '';
         this.end = { cep: c.cep || '', logradouro: c.logradouro || '', numero: c.numero || '', complemento: c.complemento || '', bairro: c.bairro || '', municipio: c.municipio || '', uf: c.uf || '' };
         this.q = ''; this.abertoCli = false; this.semTomador = false;
     },
@@ -125,7 +127,8 @@ Alpine.data('notaManual', (cfg) => ({
     },
 }));
 
-// Máscara de campo: x-mascara="doc" (CPF até 11 dígitos, CNPJ a partir do 12º, trocando sozinha) ou x-mascara="cep".
+// Máscaras de campo: x-mascara="doc" (CPF até 11 dígitos, CNPJ a partir do 12º, trocando sozinha), "tel" (fixo ou celular),
+// "cep" e "busca" (campo de pesquisa: só mascara quando o que foi digitado é CPF/CNPJ, até 14 números; texto, nº de nota e chave ficam como estão).
 // Só muda o que aparece: o servidor sempre tira a pontuação. Mantém o cursor no lugar ao editar no meio do texto.
 const MASCARAS = {
     doc: (d) => {
@@ -136,22 +139,48 @@ const MASCARAS = {
         return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
     },
     cep: (d) => d.slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2'),
+    // (11) 2345-6789 (fixo) ou (11) 91234-5678 (celular); aceita o +55 na frente
+    tel: (d) => {
+        if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+        d = d.slice(0, 11);
+        if (d.length <= 2) return d.length ? `(${d}` : '';
+        const ddd = `(${d.slice(0, 2)}) `, resto = d.slice(2);
+        return ddd + (d.length > 10 ? `${resto.slice(0, 5)}-${resto.slice(5)}` : resto.length > 4 ? `${resto.slice(0, 4)}-${resto.slice(4)}` : resto);
+    },
+    // Dinheiro estilo caixa: os números entram pela direita (1 → 0,01 · 12345 → 123,45 · 123456789 → 1.234.567,89)
+    moeda: (d) => {
+        d = d.replace(/^0+/, '').slice(0, 15);
+        if (!d) return '';
+        d = d.padStart(3, '0');
+        return `${d.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${d.slice(-2)}`;
+    },
+    busca: (d, bruto) => (/[^\d.\/\-\s]/.test(bruto) || d.length === 0 || d.length > 14) ? bruto : MASCARAS.doc(d),
 };
+// Para mostrar valores vindos do servidor/JSON no mesmo padrão (ex.: lista de clientes na nota rápida)
+window.mascarar = (tipo, valor) => { const v = String(valor ?? ''); return MASCARAS[tipo] ? MASCARAS[tipo](v.replace(/\D/g, ''), v) : v; };
 Alpine.directive('mascara', (el, { expression }) => {
     const fmt = MASCARAS[expression];
     if (!fmt) return;
     const aplicar = () => {
-        const antes = el.value;
+        let antes = el.value;
+        // Valor já preenchido pelo servidor em formato com ponto decimal ("452.5") ou inteiro ("100") vira "452,50" / "100,00"
+        if (expression === 'moeda' && !el.dataset.moedaIniciada) {
+            el.dataset.moedaIniciada = '1';
+            if (/^\d+(\.\d{1,2})?$/.test(antes)) { const [i, c = ''] = antes.split('.'); antes = `${i}${c.padEnd(2, '0')}`; }
+        }
         const cursor = el.selectionStart ?? antes.length;
         const digitosAntes = antes.slice(0, cursor).replace(/\D/g, '').length;
-        const novo = fmt(antes.replace(/\D/g, ''));
-        if (novo === antes) return;
+        const novo = fmt(antes.replace(/\D/g, ''), antes);
+        if (novo === el.value) return;
         el.value = novo;
-        if (document.activeElement === el) {
+        if (document.activeElement === el && expression === 'moeda') {
+            el.setSelectionRange(novo.length, novo.length);   // dinheiro entra pela direita: cursor sempre no fim
+        } else if (document.activeElement === el) {
             let pos = 0, vistos = 0;
             while (pos < novo.length && vistos < digitosAntes) { if (/\d/.test(novo[pos])) vistos++; pos++; }
             el.setSelectionRange(pos, pos);
         }
+        el.dispatchEvent(new Event('input', { bubbles: true }));   // quem usa x-model passa a guardar o valor já mascarado (a 2ª passada não muda nada)
     };
     el.addEventListener('input', aplicar);
     aplicar();   // valor que já vem preenchido (edição, ou volta de erro de validação)

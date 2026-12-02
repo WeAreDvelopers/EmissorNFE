@@ -56,7 +56,7 @@
                         if (soDigitos(this.cnpj) && j.cnpj && soDigitos(this.cnpj) !== soDigitos(j.cnpj)) {
                             this.erro = 'Este certificado é do CNPJ ' + j.cnpj + (j.razao_social ? ' (' + j.razao_social + ')' : '') + ', diferente do CNPJ da empresa (' + this.cnpj + '). Envie o certificado da própria empresa. Os dados da empresa não foram alterados.';
                         } else {
-                            this.lido = true; if (!soDigitos(this.cnpj) && j.cnpj) this.cnpj = j.cnpj; if (!this.razao && j.razao_social) this.razao = j.razao_social; this.validade = j.valido_ate; this.vencido = j.vencido;
+                            this.lido = true; if (!soDigitos(this.cnpj) && j.cnpj) this.cnpj = window.mascarar('doc', j.cnpj); if (!this.razao && j.razao_social) this.razao = j.razao_social; this.validade = j.valido_ate; this.vencido = j.vencido;
                         }
                     }
                 } catch (e) { this.erro = 'Não foi possível ler o certificado agora. Tente de novo.'; }
@@ -166,7 +166,7 @@
                 <section class="card p-5 sm:p-6 space-y-4">
                     <h2 class="text-lg font-semibold">2. Dados da empresa</h2>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <x-campo nome="cnpj" obrigatorio rotulo="CNPJ" mono x-model="cnpj" ajuda="Vem do certificado quando possível." required />
+                        <x-campo nome="cnpj" obrigatorio rotulo="CNPJ" mono x-model="cnpj" x-mascara="doc" maxlength="18" inputmode="numeric" ajuda="Vem do certificado quando possível." required />
                         <x-campo nome="razao_social" rotulo="Razão social" x-model="razao" required />
                         <x-campo nome="inscricao_municipal" rotulo="Inscrição municipal (se tiver)" :valor="$emitente->inscricao_municipal" placeholder="Opcional" />
 

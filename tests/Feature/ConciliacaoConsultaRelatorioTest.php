@@ -198,7 +198,7 @@ class ConciliacaoConsultaRelatorioTest extends TestCase
 
     // ---------- relatório ----------
 
-    public function test_relatorio_do_mes_soma_so_o_que_foi_emitido_na_competencia(): void
+    public function test_painel_do_inicio_soma_so_o_que_foi_emitido_na_competencia(): void
     {
         $this->nota(['valor' => 100, 'data_competencia' => '2026-11-03', 'tomador_nome' => 'Cliente A']);
         $this->nota(['valor' => 250.5, 'data_competencia' => '2026-11-04', 'tomador_nome' => 'Cliente B', 'tomador_documento' => '11444777000161', 'numero_nfse' => '8', 'chave_acesso' => 'C8']);
@@ -206,9 +206,15 @@ class ConciliacaoConsultaRelatorioTest extends TestCase
         $this->nota(['valor' => 999, 'data_competencia' => '2026-10-03', 'tomador_nome' => 'Cliente Outubro', 'numero_nfse' => '10', 'chave_acesso' => 'C10']);
         $this->nota(['valor' => 50, 'data_competencia' => '2026-11-06', 'status' => StatusNota::Rejeitada, 'numero_nfse' => null, 'chave_acesso' => null]);
 
-        $this->actingAs($this->user)->get(route('relatorios.index', ['mes' => '2026-11']))->assertOk()
-            ->assertSee('R$ 650,50')->assertSee('R$ 300,00 sem destinatário')->assertSee('Cliente A')->assertSee('Sem destinatário informado')
-            ->assertDontSee('Cliente Outubro')->assertSee('1 recusadas');
+        $this->actingAs($this->user)->get(route('inicio', ['de' => '2026-11-01', 'ate' => '2026-11-30']))->assertOk()
+            ->assertSee('R$ 650,50')->assertSee('R$ 216,83')->assertSee('Cliente A')->assertSee('Sem destinatário informado')
+            ->assertDontSee('Cliente Outubro')->assertViewHas('painel', fn ($p) => $p['atual']['emitidas'] === 3 && $p['atual']['recusadas'] === 1
+                && $p['anterior']['valor'] === 999.0 && $p['atual']['aprovacao'] === 75.0 && $p['semDestinatario'] === 300.0);
+    }
+
+    public function test_relatorio_antigo_redireciona_para_o_inicio(): void
+    {
+        $this->actingAs($this->user)->get(route('relatorios.index', ['mes' => '2026-11']))->assertRedirect(route('inicio', ['mes' => '2026-11']));
     }
 
     public function test_csv_do_relatorio_traz_as_emitidas_do_mes_com_bom_e_ponto_e_virgula(): void
@@ -229,6 +235,6 @@ class ConciliacaoConsultaRelatorioTest extends TestCase
 
     public function test_mes_invalido_cai_no_mes_atual(): void
     {
-        $this->actingAs($this->user)->get(route('relatorios.index', ['mes' => 'lixo']))->assertOk()->assertSee(now()->format('Y-m'), false);
+        $this->actingAs($this->user)->get(route('inicio', ['mes' => 'lixo', 'de' => 'x']))->assertOk()->assertViewHas('periodo', fn ($p) => $p->inicio->format('Y-m') === now()->format('Y-m'));
     }
 }

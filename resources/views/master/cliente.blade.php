@@ -12,7 +12,7 @@
                 <span class="pill {{ $conta->status === 'ativa' ? 'bg-ok-100 text-ok-800' : 'bg-warn-100 text-warn-800' }}">{{ $conta->status }}</span>
                 <span class="pill bg-info-100 text-info-800">Master · somente leitura</span>
             </div>
-            <p class="text-[15px] text-ink-700">{{ $conta->documento }} · {{ $conta->email_financeiro }} · cliente desde {{ $conta->created_at?->format('d/m/Y') }}@if ($conta->revenda) · revenda {{ $conta->revenda->nome ?? $conta->revenda->id }}@endif</p>
+            <p class="text-[15px] text-ink-700">{{ \App\Support\Documento::formatar($conta->documento) }} · {{ $conta->email_financeiro }} · cliente desde {{ $conta->created_at?->format('d/m/Y') }}@if ($conta->revenda) · revenda {{ $conta->revenda->nome ?? $conta->revenda->id }}@endif</p>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">

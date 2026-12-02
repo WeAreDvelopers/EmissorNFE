@@ -34,7 +34,7 @@
                   avancado: @js($avancado), adv: @js($adv), cod: @js((string) old('cod_trib_mun', $fiscal['cod_trib_mun'] ?? '')),
                   end: @js(['cep' => (string) old('cep'), 'logradouro' => (string) old('logradouro'), 'numero' => (string) old('numero'), 'complemento' => (string) old('complemento'), 'bairro' => (string) old('bairro'), 'municipio' => (string) old('municipio'), 'uf' => (string) old('uf')]),
                   dpsSerie: @js((string) old('dps_serie', $p['dps']['serie'] ?? '')), dpsNumero: @js((string) old('dps_numero', $p['dps']['numero'] ?? '')),
-                  doc: @js((string) old('tomador_documento', '')), nome: @js((string) old('tomador_nome', '')), email: @js((string) old('tomador_email', '')),
+                  doc: @js((string) old('tomador_documento', '')), nome: @js((string) old('tomador_nome', '')), fantasia: @js((string) old('tomador_nome_fantasia', '')), email: @js((string) old('tomador_email', '')),
                   urlClientes: @js(route('tomadores.buscar')),
               })">
             @csrf
@@ -85,18 +85,23 @@
                         <ul x-show="abertoCli" x-cloak class="absolute z-30 mt-1 w-full max-h-72 overflow-auto rounded-lg border border-gray-300 bg-white shadow-lg" role="listbox">
                             <template x-for="c in clientes" :key="c.documento">
                                 <li><button type="button" @click="escolherCliente(c)" class="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b border-gray-100 last:border-0">
-                                    <span class="font-medium" x-text="c.nome"></span>
-                                    <span class="block text-xs text-ink-600"><span class="font-mono" x-text="c.documento"></span><span x-show="c.cidade" x-text="' · ' + c.cidade"></span></span>
+                                    <span class="font-medium" x-text="c.nome"></span><span class="text-ink-600" x-show="c.fantasia" x-text="' · ' + c.fantasia"></span>
+                                    <span class="block text-xs text-ink-600"><span class="font-mono" x-text="mascarar('doc', c.documento)"></span><span x-show="c.cidade" x-text="' · ' + c.cidade"></span></span>
                                 </button></li>
                             </template>
                             <li x-show="!clientes.length" class="px-3 py-2 text-sm text-ink-600">Nenhum cliente encontrado. Preencha os dados abaixo para cadastrar um novo.</li>
                         </ul>
                     </div>
 
+                    <div>
+                        <label for="tomador_nome_fantasia" class="campo-rotulo">Nome fantasia (opcional)</label>
+                        <input id="tomador_nome_fantasia" name="tomador_nome_fantasia" x-model="fantasia" maxlength="300" autocomplete="off" @class(['campo-entrada w-full', 'campo-invalido' => $erro('tomador_nome_fantasia')])>
+                    </div>
+
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label for="tomador_documento" class="campo-rotulo obrigatorio">CPF ou CNPJ do cliente</label>
-                            <input id="tomador_documento" name="tomador_documento" x-model="doc" @change="carregarPorDocumento()" inputmode="numeric" autocomplete="off" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('tomador_documento')])>
+                            <input id="tomador_documento" name="tomador_documento" x-model="doc" x-mascara="doc" maxlength="18" @change="carregarPorDocumento()" inputmode="numeric" autocomplete="off" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('tomador_documento')])>
                             @if ($erro('tomador_documento'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('tomador_documento') }}</p>@endif
                         </div>
                         <div>
@@ -224,7 +229,7 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div>
                         <label for="valor" class="campo-rotulo obrigatorio">Valor (R$)</label>
-                        <input id="valor" name="valor" value="{{ old('valor') }}" inputmode="decimal" placeholder="0,00" autocomplete="off" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('valor')]) autofocus>
+                        <input id="valor" name="valor" value="{{ old('valor') }}" x-mascara="moeda" maxlength="18" inputmode="decimal" placeholder="0,00" autocomplete="off" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('valor')])>
                         @if ($erro('valor'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('valor') }}</p>@endif
                     </div>
                     <div>
@@ -316,7 +321,7 @@
                                         <option value="percentual">Por percentual (%)</option>
                                         <option value="valor">Por valor (R$)</option>
                                     </select>
-                                    <input name="ajustes[deducao_valor]" x-model="adv.deducao_valor" x-show="adv.deducao_tipo != 'none'" :disabled="!avancado" inputmode="decimal" :placeholder="adv.deducao_tipo == 'percentual' ? 'Percentual, ex.: 10' : 'Valor, ex.: 50,00'" aria-label="Valor da dedução/redução" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.deducao_valor')])>
+                                    <input name="ajustes[deducao_valor]" x-mascara="moeda" x-model="adv.deducao_valor" x-show="adv.deducao_tipo != 'none'" :disabled="!avancado" inputmode="decimal" :placeholder="adv.deducao_tipo == 'percentual' ? 'Percentual, ex.: 10' : 'Valor, ex.: 50,00'" aria-label="Valor da dedução/redução" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.deducao_valor')])>
                                 </div>
                                 @if ($erro('ajustes.deducao_tipo'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.deducao_tipo') }}</p>@endif
                                 @if ($erro('ajustes.deducao_valor'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.deducao_valor') }}</p>@endif
@@ -347,7 +352,7 @@
                             <div class="sm:col-span-2 grid gap-3 sm:grid-cols-3" x-show="adv.pis_cst != '00'" x-cloak>
                                 <div>
                                     <label for="aj-pbc" class="campo-rotulo">Base de cálculo do PIS/COFINS (R$)</label>
-                                    <input id="aj-pbc" name="ajustes[pis_bc]" x-model="adv.pis_bc" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = valor do serviço" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_bc')])>
+                                    <input id="aj-pbc" x-mascara="moeda" name="ajustes[pis_bc]" x-model="adv.pis_bc" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = valor do serviço" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.pis_bc')])>
                                     @if ($erro('ajustes.pis_bc'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.pis_bc') }}</p>@endif
                                 </div>
                                 <div>
@@ -364,17 +369,17 @@
                             </div>
                             <div>
                                 <label for="aj-irrf" class="campo-rotulo">IRRF retido (R$)</label>
-                                <input id="aj-irrf" name="ajustes[ret_irrf]" x-model="adv.ret_irrf" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_irrf')])>
+                                <input id="aj-irrf" x-mascara="moeda" name="ajustes[ret_irrf]" x-model="adv.ret_irrf" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_irrf')])>
                                 @if ($erro('ajustes.ret_irrf'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.ret_irrf') }}</p>@endif
                             </div>
                             <div>
                                 <label for="aj-cp" class="campo-rotulo">Contribuição previdenciária retida (R$)</label>
-                                <input id="aj-cp" name="ajustes[ret_cp]" x-model="adv.ret_cp" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_cp')])>
+                                <input id="aj-cp" x-mascara="moeda" name="ajustes[ret_cp]" x-model="adv.ret_cp" :disabled="!avancado || f.op == 2" inputmode="decimal" placeholder="Em branco = sem retenção" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_cp')])>
                                 @if ($erro('ajustes.ret_cp'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.ret_cp') }}</p>@endif
                             </div>
                             <div x-show="adv.pis_ret != '0'" x-cloak>
                                 <label for="aj-csll" class="campo-rotulo">Contribuições sociais retidas - CSLL (R$)</label>
-                                <input id="aj-csll" name="ajustes[ret_csll]" x-model="adv.ret_csll" :disabled="!avancado || f.op == 2" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_csll')])>
+                                <input id="aj-csll" x-mascara="moeda" name="ajustes[ret_csll]" x-model="adv.ret_csll" :disabled="!avancado || f.op == 2" inputmode="decimal" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.ret_csll')])>
                                 @if ($erro('ajustes.ret_csll'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.ret_csll') }}</p>@endif
                                 <p class="campo-ajuda">Obrigatória nos tipos de retenção que incluem CSLL (exceto o 2).</p>
                             </div>
@@ -416,7 +421,7 @@
                                 @foreach (['federal' => 'Federal', 'estadual' => 'Estadual', 'municipal' => 'Municipal'] as $k => $nome)
                                     <div>
                                         <label for="aj-v-{{ $k }}" class="campo-rotulo">{{ $nome }} (R$)</label>
-                                        <input id="aj-v-{{ $k }}" name="ajustes[val_{{ $k }}]" x-model="adv.val_{{ $k }}" :disabled="!avancado || adv.modo_tributos_aprox != 'monetario'" inputmode="decimal" placeholder="Calculado" autocomplete="off" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.val_'.$k)])>
+                                        <input id="aj-v-{{ $k }}" x-mascara="moeda" name="ajustes[val_{{ $k }}]" x-model="adv.val_{{ $k }}" :disabled="!avancado || adv.modo_tributos_aprox != 'monetario'" inputmode="decimal" placeholder="Calculado" autocomplete="off" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('ajustes.val_'.$k)])>
                                         @if ($erro('ajustes.val_'.$k))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('ajustes.val_'.$k) }}</p>@endif
                                     </div>
                                 @endforeach

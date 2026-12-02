@@ -38,7 +38,7 @@
         <form method="GET" class="card p-4 sm:p-5 flex flex-wrap gap-4 items-end">
             <div class="flex-1 min-w-[200px]">
                 <label for="q" class="campo-rotulo">Buscar</label>
-                <input id="q" name="q" value="{{ $busca }}" placeholder="Nome, CNPJ/CPF ou e-mail" class="campo-entrada" autocomplete="off">
+                <input id="q" name="q" x-mascara="busca" value="{{ $busca }}" placeholder="Nome, CNPJ/CPF ou e-mail" class="campo-entrada" autocomplete="off">
             </div>
             <div class="w-[190px] shrink-0">
                 <label for="tipo" class="campo-rotulo">Tipo</label>

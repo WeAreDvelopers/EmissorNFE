@@ -27,7 +27,7 @@ class NotaManualController extends Controller
 {
     /** Campos que viajam do formulário para a conferência e de volta. */
     private const CAMPOS_FORM = [
-        'emitente_id', 'sem_tomador', 'tomador_documento', 'tomador_nome', 'tomador_email',
+        'emitente_id', 'sem_tomador', 'tomador_documento', 'tomador_nome', 'tomador_nome_fantasia', 'tomador_email',
         'usar_padrao', 'codigo_servico', 'descricao', 'codigo_nbs', 'valor', 'data_competencia', 'cod_trib_mun', 'dps_serie', 'dps_numero', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'municipio', 'uf', 'avancado', 'ajustes',
     ];
 
@@ -132,6 +132,7 @@ class NotaManualController extends Controller
             })->orderBy('nome')->limit(8)->get()->map(fn (Tomador $t) => [
                 'documento' => $t->documento,
                 'nome'      => $t->nome,
+                'fantasia'  => (string) $t->nome_fantasia,
                 'email'     => $t->emailPrincipal(),
                 'cidade'    => $t->municipio ? "{$t->municipio}/{$t->uf}" : null,
                 'cep'         => $t->cep ? substr($t->cep, 0, 5).'-'.substr($t->cep, 5) : '',
@@ -179,7 +180,7 @@ class NotaManualController extends Controller
         $nota = null;
         try {
             DB::transaction(function () use (&$nota, $dados, $emitente, $detector, $request, $parametros, $dpsSerie, $dpsNumero, $endereco) {
-                $tomadorId = $dados['sem_tomador'] ? null : $this->cliente($dados, $endereco ?? [])->id;
+                $tomadorId = $dados['sem_tomador'] ? null : $this->cliente($dados, $endereco ?? [], $request->input('tomador_nome_fantasia'))->id;
 
                 $nota = NotaFiscal::create([
                     ...ValidadorLinha::paraGravar($dados),
@@ -744,7 +745,7 @@ class NotaManualController extends Controller
     }
 
     /** Cliente da conta pelo CPF/CNPJ. Se não existe, é cadastrado; se existe, o endereço da tela vale e fica no histórico dele. */
-    private function cliente(array $dados, array $endereco): Tomador
+    private function cliente(array $dados, array $endereco, ?string $fantasia = null): Tomador
     {
         $t = Tomador::firstOrNew(['documento' => $dados['tomador_documento']]);
         $novo = ! $t->exists;
@@ -754,6 +755,11 @@ class NotaManualController extends Controller
                 'nome'     => $dados['tomador_nome'],
                 'emails'   => $dados['tomador_email'] ? [$dados['tomador_email']] : [],
             ]);
+        }
+
+        // Nome fantasia é opcional: se veio preenchido vale o da tela (e fica no histórico); vazio não apaga o cadastro
+        if (filled($fantasia = trim((string) $fantasia))) {
+            $endereco = ['nome_fantasia' => mb_substr($fantasia, 0, 300)] + $endereco;
         }
 
         $historico = [];

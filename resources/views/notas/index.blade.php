@@ -5,22 +5,30 @@
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h1 class="text-3xl font-semibold">Notas</h1>
-                <p class="mt-1 text-[15px] text-ink-700">Todas as notas enviadas, de todas as importações. Busque por cliente, número da NFS-e ou chave.</p>
+                <p class="mt-1 text-[15px] text-ink-700">Todas as notas enviadas, de todas as importações. Busque por cliente, número da NFS-e ou chave.@if ($sincronizadoEm) <span class="text-ink-600">Notas do portal nacional atualizadas em {{ \Illuminate\Support\Carbon::parse($sincronizadoEm)->timezone('America/Sao_Paulo')->format('d/m H:i') }}.</span>@endif</p>
             </div>
-            <a href="{{ route('relatorios.index') }}" class="btn">Relatório do mês</a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('notas.recebidas') }}" class="btn">Notas recebidas @if ($qtdRecebidas)<span class="text-xs text-ink-600">({{ number_format($qtdRecebidas, 0, ',', '.') }})</span>@endif</a>
+                <a href="{{ route('importacoes.index') }}" class="btn">Importações</a>
+                <a href="{{ route('inicio') }}" class="btn">Painel do mês</a>
+            </div>
         </div>
 
         @php $temFiltro = collect($filtros)->filter(fn ($v) => filled($v) && $v !== 'todas')->isNotEmpty(); @endphp
         <form method="GET" class="card p-4 sm:p-5 space-y-4">
             {{-- Linha 1: o que procurar. Linha 2: onde e quando. Os botões ficam sempre dentro do cartão. --}}
-            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_200px] gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_200px_240px] gap-4">
                 <div>
                     <label for="q" class="campo-rotulo">Buscar</label>
-                    <input id="q" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="Cliente, CNPJ/CPF, nº da NFS-e ou chave" class="campo-entrada" autocomplete="off">
+                    <input id="q" name="q" x-mascara="busca" value="{{ $filtros['q'] ?? '' }}" placeholder="Cliente, CNPJ/CPF, nº da NFS-e ou chave" class="campo-entrada" autocomplete="off">
                 </div>
                 <div>
                     <label for="grupo" class="campo-rotulo">Situação</label>
                     <select id="grupo" name="grupo" class="campo-entrada">@foreach ($grupos as $v => $r)<option value="{{ $v }}" @selected(($filtros['grupo'] ?? 'todas') === $v)>{{ $r }}</option>@endforeach</select>
+                </div>
+                <div>
+                    <label for="origem" class="campo-rotulo">Origem</label>
+                    <select id="origem" name="origem" class="campo-entrada"><option value="">Todas</option>@foreach ($origens as $v => $r)<option value="{{ $v }}" @selected(($filtros['origem'] ?? '') === $v)>{{ $r }}</option>@endforeach</select>
                 </div>
             </div>
             <div class="flex flex-wrap items-end gap-4">
@@ -61,6 +69,7 @@
                     </div>
                     <div class="text-xs text-ink-600">
                         {{ $n->data_competencia?->format('d/m/Y') }}
+                        @if ($n->origem === 'portal')<div><span class="pill bg-info-100 text-info-800 !text-[11px] !py-0" title="Nota emitida fora deste sistema (portal nacional ou outro emissor) e trazida do ADN">Portal nacional</span></div>@endif
                         @if ($n->importacao)<div><a href="{{ route('importacoes.show', $n->importacao) }}" class="link text-xs">{{ \Illuminate\Support\Str::limit($n->importacao->arquivo_nome, 26) }}</a></div>@endif
                     </div>
                     <div class="font-mono sm:text-right">R$ {{ number_format($n->valor, 2, ',', '.') }}</div>

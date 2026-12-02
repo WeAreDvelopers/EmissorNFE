@@ -14,6 +14,8 @@ class NotaConsultaController extends Controller
 {
     public const GRUPOS = ['todas' => 'Todas', 'emitida' => 'Emitidas', 'andamento' => 'Em andamento', 'atencao' => 'Precisam de você'];
 
+    public const ORIGENS = ['planilha' => 'Importação de planilha', 'web' => 'Nota Rápida (tela)', 'portal' => 'Portal nacional / outros sistemas'];
+
     public const ORDENAVEIS = ['cliente' => 'tomador_nome', 'competencia' => 'data_competencia', 'valor' => 'valor', 'situacao' => 'status', 'nfse' => 'numero_nfse'];
 
     public function index(Request $request)
@@ -26,7 +28,10 @@ class NotaConsultaController extends Controller
         return view('notas.index', [
             'notas'     => $consulta->paginate(30)->withQueryString(),
             'grupos'    => self::GRUPOS,
-            'filtros'   => $request->only(['q', 'grupo', 'de', 'ate']),
+            'filtros'   => $request->only(['q', 'grupo', 'origem', 'de', 'ate']),
+            'origens'   => self::ORIGENS,
+            'sincronizadoEm' => \App\Models\DfeSincronizacao::where('emitente_id', app(\App\Support\Tenancy\EmitenteAtual::class)->id())->max('sincronizado_em'),
+            'qtdRecebidas' => \App\Models\NfseRecebida::query()->doAmbiente(app(\App\Support\Tenancy\EmitenteAtual::class)->emitente()?->ambiente)->count(),
             'ordem'     => $ordem,
             'dir'       => $dir,
             // Notas deste filtro que ainda não saíram: na fila, aguardando crédito ou com erro (não entram no total de emitidas)
@@ -49,7 +54,8 @@ class NotaConsultaController extends Controller
             $consulta->where(function ($w) use ($q, $digitos) {
                 $w->where('tomador_nome', 'like', "%{$q}%")->orWhere('chave_acesso', 'like', "%{$q}%")->orWhere('numero_nfse', $q);
                 if ($digitos !== '') {
-                    $w->orWhere('tomador_documento', 'like', "%{$digitos}%");
+                    // A máscara do campo de busca pontua CPF/CNPJ e números; compara também só os dígitos
+                    $w->orWhere('tomador_documento', 'like', "%{$digitos}%")->orWhere('numero_nfse', $digitos)->orWhere('chave_acesso', 'like', "%{$digitos}%");
                 }
             });
         }
@@ -60,6 +66,10 @@ class NotaConsultaController extends Controller
             'atencao'   => $consulta->whereIn('status', StatusNota::atencao()),
             default     => null,
         };
+
+        if (array_key_exists($origem = (string) $request->query('origem'), self::ORIGENS)) {
+            $consulta->where('origem', $origem);
+        }
 
         if ($request->filled('de')) {
             $consulta->whereDate('data_competencia', '>=', $request->query('de'));

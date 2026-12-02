@@ -51,6 +51,7 @@ class SaasServiceProvider extends ServiceProvider
             $s->job(new ConciliarPagamentosJob)->hourly();
             $s->job(new ExpirarCreditosJob)->dailyAt('03:10');
             $s->command('nfse:conciliar')->everyFifteenMinutes()->withoutOverlapping();
+            $s->command('nfse:sincronizar-dfe')->hourly()->withoutOverlapping();   // notas do portal nacional, recebidas e cancelamentos
         });
     }
 }

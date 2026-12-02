@@ -81,7 +81,7 @@
     </tr>
     <tr>
         <td class="campo" colspan="2"><span class="rotulo">Simples Nacional na data de competência</span><span class="valor">{{ $rotulos->simples($d['prestador']['simples']) }}</span></td>
-        <td class="campo"><span class="rotulo">E-mail / Telefone</span><span class="valor">{{ collect([$d['prestador']['email'], $d['prestador']['telefone']])->filter()->implode(' · ') ?: '-' }}</span></td>
+        <td class="campo"><span class="rotulo">E-mail / Telefone</span><span class="valor">{{ collect([$d['prestador']['email'], \App\Support\Documento::telefone($d['prestador']['telefone'])])->filter()->implode(' · ') ?: '-' }}</span></td>
     </tr>
     <tr>
         <td class="campo" colspan="3"><span class="rotulo">Regime de apuração tributária pelo Simples Nacional</span><span class="valor">{{ $rotulos->apuracao($d['prestador']['apuracao_sn']) }}</span></td>

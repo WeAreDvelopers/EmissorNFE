@@ -92,14 +92,14 @@ class AmbienteSeparadoTest extends TestCase
 
     public function test_relatorio_so_conta_o_ambiente_em_uso(): void
     {
-        $this->actingAs($this->dono)->get(route('relatorios.index'))->assertViewHas('qtdEmitidas', 1)->assertViewHas('valorEmitido', 250.0);
+        $this->actingAs($this->dono)->get(route('inicio'))->assertViewHas('painel', fn ($p) => $p['atual']['emitidas'] === 1 && $p['atual']['valor'] === 250.0);
 
         $csv = $this->actingAs($this->dono)->get(route('relatorios.csv'))->streamedContent();
         $this->assertStringContainsString('Cliente Real', $csv);
         $this->assertStringNotContainsString('Cliente Teste', $csv);
 
         $this->trocarPara(2);
-        $this->actingAs($this->dono)->get(route('relatorios.index'))->assertViewHas('qtdEmitidas', 1)->assertViewHas('valorEmitido', 100.0);
+        $this->actingAs($this->dono)->get(route('inicio'))->assertViewHas('painel', fn ($p) => $p['atual']['emitidas'] === 1 && $p['atual']['valor'] === 100.0);
     }
 
     public function test_auditoria_so_mostra_o_ambiente_em_uso(): void

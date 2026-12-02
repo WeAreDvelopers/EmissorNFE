@@ -43,6 +43,7 @@
                         <div class="font-medium">Sem destinatário informado</div>
                     @else
                         <div class="font-medium">{{ $dados['tomador_nome'] }}</div>
+                        @if (filled($campos['tomador_nome_fantasia'] ?? null))<div class="text-sm text-ink-700">Nome fantasia: {{ $campos['tomador_nome_fantasia'] }}</div>@endif
                         <div class="text-sm text-ink-700"><span class="font-mono">{{ \App\Support\Documento::formatar($dados['tomador_documento']) }}</span>@if ($dados['tomador_email']) · {{ $dados['tomador_email'] }}@endif</div>
                         @if ($endereco)
                             <div class="text-sm text-ink-700 mt-1">{{ $endereco['logradouro'] }}, {{ $endereco['numero'] }}@if ($endereco['complemento']) · {{ $endereco['complemento'] }}@endif · {{ $endereco['bairro'] }} · {{ $endereco['municipio'] }}/{{ $endereco['uf'] }} · CEP {{ substr($endereco['cep'], 0, 5) }}-{{ substr($endereco['cep'], 5) }}</div>
