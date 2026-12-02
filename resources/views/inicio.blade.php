@@ -49,6 +49,8 @@
         @endif
         </div>
 
+        <x-status-nacional />
+
         @php $semCreditos = app(\App\Support\Tenancy\EmitenteAtual::class)->semCobranca(); @endphp
         @php
             $a = $painel['atual']; $b = $painel['anterior'];
@@ -67,7 +69,7 @@
             $passo = max(1, (int) ceil(count($painel['serie']) / 12));
             $barra = fn ($v, $max) => $max > 0 ? max($v > 0 ? 2 : 0, round($v / $max * 100, 1)) : 0;
             $totalValor = max(0.01, $a['valor']);
-            $statusRotulo = ['emitida' => 'Emitidas', 'cancelada' => 'Canceladas', 'rejeitada' => 'Recusadas pela prefeitura', 'invalida' => 'Dado inválido', 'falhou' => 'Não saíram (instabilidade)', 'aguardando_credito' => 'Aguardando crédito', 'pendente' => 'Na fila', 'enviando' => 'Enviando'];
+            $statusRotulo = ['emitida' => 'Emitidas', 'cancelada' => 'Canceladas', 'substituida' => 'Substituídas', 'rejeitada' => 'Recusadas pela prefeitura', 'invalida' => 'Dado inválido', 'falhou' => 'Não saíram (instabilidade)', 'aguardando_credito' => 'Aguardando crédito', 'pendente' => 'Na fila', 'enviando' => 'Enviando'];
             $statusCor = ['emitida' => 'bg-brand-600', 'cancelada' => 'bg-perigo-600', 'rejeitada' => 'bg-warn-600', 'invalida' => 'bg-warn-600', 'falhou' => 'bg-warn-600', 'aguardando_credito' => 'bg-info-500', 'pendente' => 'bg-info-500', 'enviando' => 'bg-info-500'];
             $maxFunil = max(1, max($a['funil']));
             $csvQuery = ['de' => $periodo->inicio->toDateString(), 'ate' => $periodo->fim->toDateString()];
@@ -94,7 +96,7 @@
                             @php $ativo = $de->isSameDay($periodo->inicio) && $ate->isSameDay($periodo->fim); @endphp
                             <a href="{{ route('inicio', ['de' => $de->toDateString(), 'ate' => $ate->toDateString()]) }}" @if ($ativo) aria-current="true" @endif class="btn btn-sm {{ $ativo ? 'btn-primary' : '' }}">{{ $nome }}</a>
                         @endforeach
-                        <a href="{{ route('relatorios.csv', $csvQuery) }}" class="btn btn-sm" title="Baixar as notas emitidas do período em planilha">CSV</a>
+                        <a href="{{ route('relatorios.planilha', $csvQuery) }}" class="btn btn-sm" title="Baixar as notas emitidas do período em planilha do Excel (.xlsx)">Planilha (Excel)</a>
                     </div>
                 </form>
             </div>

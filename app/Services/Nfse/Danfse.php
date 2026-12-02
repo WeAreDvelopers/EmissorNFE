@@ -43,6 +43,8 @@ class Danfse
             'qr'       => $this->qrCode(self::CONSULTA[$d['ambiente']] ?? self::CONSULTA[2], (string) $d['chave']),
             'rotulos'  => $this,
             'teste'    => $d['ambiente'] !== 1,
+            'logoNfse' => $this->imagem(resource_path('img/nfse-logo.png'), 420),
+            'logoEmitente' => $this->logoDoEmitente($nota),
         ])->render();
 
         $opcoes = new Options();
@@ -56,6 +58,42 @@ class Danfse
         $dompdf->render();
 
         return $dompdf->output();
+    }
+
+    /** Logo do prestador (a enviada no cadastro da empresa), reduzida para o PDF não ficar pesado. Sem logo ou com arquivo ilegível, sai sem. */
+    private function logoDoEmitente(NotaFiscal $nota): ?string
+    {
+        $arquivo = \App\Models\Emitente::semIsolamento()->whereKey($nota->emitente_id)->value('logo_arquivo');
+        if (! $arquivo || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($arquivo)) {
+            return null;
+        }
+
+        return $this->imagem(\Illuminate\Support\Facades\Storage::disk('public')->path($arquivo), 360);
+    }
+
+    /** Imagem (png, jpg ou webp) em PNG pequeno, como data URI: no máximo $largura px de largura. O original pode ser enorme. */
+    private function imagem(string $caminho, int $largura): ?string
+    {
+        try {
+            $origem = @imagecreatefromstring((string) file_get_contents($caminho));
+            if (! $origem) {
+                return null;
+            }
+            [$w, $h] = [imagesx($origem), imagesy($origem)];
+            $nw = min($w, $largura);
+            $nh = max(1, (int) round($h * $nw / $w));
+            $nova = imagecreatetruecolor($nw, $nh);
+            imagealphablending($nova, false);
+            imagesavealpha($nova, true);
+            imagefill($nova, 0, 0, imagecolorallocatealpha($nova, 255, 255, 255, 127));
+            imagecopyresampled($nova, $origem, 0, 0, 0, 0, $nw, $nh, $w, $h);
+            ob_start();
+            imagepng($nova, null, 7);
+
+            return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function qrCode(string $base, string $chave): string

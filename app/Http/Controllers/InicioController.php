@@ -65,7 +65,8 @@ class InicioController extends Controller
             $emitidas = $q(StatusNota::Emitida);
             $canceladas = $q(StatusNota::Cancelada);
             $problemas = $q(StatusNota::Rejeitada) + $q(StatusNota::Invalida) + $q(StatusNota::Falhou);
-            $concluidas = $emitidas + $canceladas + $problemas;
+            $substituidas = $q(StatusNota::Substituida);
+            $concluidas = $emitidas + $canceladas + $substituidas + $problemas;
 
             return [
                 'emitidas'   => $emitidas,
@@ -78,7 +79,7 @@ class InicioController extends Controller
                 'falhas'     => $q(StatusNota::Falhou),
                 'andamento'  => $q(StatusNota::AguardandoCredito) + $q(StatusNota::Pendente) + $q(StatusNota::Enviando),
                 // De tudo que teve desfecho, quanto saiu certo (emitida, mesmo que cancelada depois)
-                'aprovacao'  => $concluidas ? round(($emitidas + $canceladas) / $concluidas * 100, 1) : null,
+                'aprovacao'  => $concluidas ? round(($emitidas + $canceladas + $substituidas) / $concluidas * 100, 1) : null,
                 'funil'      => collect(StatusNota::cases())->reject(fn ($s) => $s === StatusNota::Rascunho)
                     ->mapWithKeys(fn ($s) => [$s->value => $q($s)])->all(),
             ];

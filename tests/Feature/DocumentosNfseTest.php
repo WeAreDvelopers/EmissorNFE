@@ -116,6 +116,31 @@ class DocumentosNfseTest extends TestCase
         $this->assertGreaterThan(5000, strlen($pdf));
     }
 
+    public function test_danfse_leva_logo_da_nfse_logo_do_emitente_reduzida_e_o_rodape(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        // logo enorme (3000 x 900): no PDF ela entra reduzida, sem inflar o arquivo
+        $img = imagecreatetruecolor(3000, 900);
+        imagefill($img, 0, 0, imagecolorallocate($img, 20, 120, 80));
+        ob_start();
+        imagepng($img);
+        \Illuminate\Support\Facades\Storage::disk('public')->put('logos/teste.png', ob_get_clean());
+
+        $nota = $this->notaEmitida();
+        $semLogo = app(Danfse::class)->pdf($nota);
+        \App\Models\Emitente::semIsolamento()->whereKey($nota->emitente_id)->update(['logo_arquivo' => 'logos/teste.png']);
+
+        $pdf = app(Danfse::class)->pdf($nota);
+
+        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertLessThan(600000, strlen($pdf), 'o PDF não pode crescer por causa de logo gigante');
+        file_put_contents(sys_get_temp_dir().'/danfse-teste.pdf', $pdf);
+        $html = view('danfse.pdf', ['d' => \App\Services\Nfse\NfseXml::ler($nota->xml_nfse) + ['chave' => 'X'], 'qr' => '', 'rotulos' => app(Danfse::class), 'teste' => false, 'logoNfse' => 'data:image/png;base64,AA', 'logoEmitente' => null])->render();
+        $this->assertStringContainsString('NFS-e emitida por nfe.fiply.com.br', $html);
+        $this->assertStringContainsString('alt="NFS-e - Nota Fiscal de Serviço Eletrônica"', $html);
+        $this->assertNotSame(strlen($semLogo), strlen($pdf), 'a logo do emitente entra no PDF');
+    }
+
     public function test_baixa_o_xml_e_ve_o_pdf(): void
     {
         $nota = $this->notaEmitida();

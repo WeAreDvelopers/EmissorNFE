@@ -29,12 +29,26 @@ class FinalizadorNota
             'emitida_em'   => $nota->emitida_em ?? now(),
         ]);
 
+        $this->marcarSubstituida($nota);
+
         if ($cobrarSeNecessario) {
             $this->creditos->reservar($nota);   // idempotente: se a reserva já existe, não cobra duas vezes
         }
         $this->creditos->consumir($nota);
 
         $this->enviarEmailAutomatico($nota);
+    }
+
+    /** NFS-e substituta autorizada: a original passa a "substituída" e as duas ficam ligadas. */
+    private function marcarSubstituida(NotaFiscal $nota): void
+    {
+        if (! $nota->substitui_nota_id) {
+            return;
+        }
+
+        NotaFiscal::semIsolamento()->whereKey($nota->substitui_nota_id)->update([
+            'status' => \App\Enums\StatusNota::Substituida->value, 'substituida_por_id' => $nota->id, 'cancelada_em' => now(),
+        ]);
     }
 
     /**

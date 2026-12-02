@@ -11,7 +11,7 @@
         <div class="hidden sm:block sm:col-span-3"></div>
     @endif
 
-    {{-- Cadastro ativo/inativo: liga/desliga, sem relação com o CPF/CNPJ. Tomador não se exclui. --}}
+    {{-- Cadastro ativo/inativo: liga/desliga, sem relação com o CPF/CNPJ. Cliente não se exclui. --}}
     <div class="sm:col-span-6" x-data="{ ativo: @js((bool) old('ativo', $tomador->ativo ?? true)) }">
         <input type="hidden" name="ativo" :value="ativo ? 1 : 0">
         <div class="flex items-center gap-3">
@@ -30,16 +30,17 @@
     <div class="sm:col-span-2">
         <x-campo nome="cep" obrigatorio rotulo="CEP" :valor="$tomador->cep" mono inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000" x-mascara="cep" :disabled="! $podeEditar"
                  x-on:input="buscar($event.target.value)" />
+        <p class="campo-ajuda" x-show="!cepOk && !estado" x-cloak>Informe o CEP para liberar o endereço.</p>
         <p class="campo-ajuda" x-show="estado" x-cloak aria-live="polite">
             <span x-show="estado === 'buscando'">Buscando o endereço…</span>
             <span x-show="estado === 'ok'" class="text-ok-800">Endereço preenchido. Confira e informe o número.</span>
-            <span x-show="estado === 'erro'" class="text-warn-900">CEP não localizado. Confirme com o tomador.</span>
+            <span x-show="estado === 'erro'" class="text-warn-900">CEP não localizado. Confirme com o cliente.</span>
         </p>
     </div>
-    <x-campo nome="logradouro" obrigatorio rotulo="Logradouro" :valor="$tomador->logradouro" class="sm:col-span-4" :disabled="! $podeEditar" />
-    <x-campo nome="numero" obrigatorio rotulo="Número" :valor="$tomador->numero" class="sm:col-span-2" :disabled="! $podeEditar" />
-    <x-campo nome="complemento" rotulo="Complemento" :valor="$tomador->complemento" class="sm:col-span-4" :disabled="! $podeEditar" />
-    <x-campo nome="bairro" obrigatorio rotulo="Bairro" :valor="$tomador->bairro" class="sm:col-span-2" :disabled="! $podeEditar" />
+    <x-campo nome="logradouro" x-bind:readonly="!cepOk" x-bind:class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" x-bind:title="cepOk ? '' : 'Informe o CEP primeiro'" obrigatorio rotulo="Logradouro" :valor="$tomador->logradouro" class="sm:col-span-4" :disabled="! $podeEditar" />
+    <x-campo nome="numero" x-bind:readonly="!cepOk" x-bind:class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" x-bind:title="cepOk ? '' : 'Informe o CEP primeiro'" obrigatorio rotulo="Número" :valor="$tomador->numero" class="sm:col-span-2" :disabled="! $podeEditar" />
+    <x-campo nome="complemento" x-bind:readonly="!cepOk" x-bind:class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" x-bind:title="cepOk ? '' : 'Informe o CEP primeiro'" rotulo="Complemento" :valor="$tomador->complemento" class="sm:col-span-4" :disabled="! $podeEditar" />
+    <x-campo nome="bairro" x-bind:readonly="!cepOk" x-bind:class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" x-bind:title="cepOk ? '' : 'Informe o CEP primeiro'" obrigatorio rotulo="Bairro" :valor="$tomador->bairro" class="sm:col-span-2" :disabled="! $podeEditar" />
     {{-- Município pela tabela do IBGE (mesmo conceito do cadastro do Emitente): UF + cidade da lista; o código IBGE fica visível abaixo --}}
     <div class="sm:col-span-4" x-data="{
             uf: @js((string) old('uf', $tomador->uf)),
@@ -64,13 +65,13 @@
         <div class="grid grid-cols-[minmax(0,1fr)_84px] gap-3">
             <div>
                 <label for="municipio" class="campo-rotulo obrigatorio">Município</label>
-                <input id="municipio" name="municipio" list="lista-cidades-tomador" x-model="cidade" @change="escolher($event.target.value)" autocomplete="off" placeholder="Digite o nome da cidade" class="campo-entrada {{ $errors->has('municipio') ? 'campo-invalido' : '' }}" @disabled(! $podeEditar)>
+                <input id="municipio" name="municipio" list="lista-cidades-tomador" :readonly="!cepOk" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" :title="cepOk ? '' : 'Informe o CEP primeiro'" x-model="cidade" @change="escolher($event.target.value)" autocomplete="off" placeholder="Digite o nome da cidade" class="campo-entrada {{ $errors->has('municipio') ? 'campo-invalido' : '' }}" @disabled(! $podeEditar)>
                 <datalist id="lista-cidades-tomador"><template x-for="c in cidades" :key="c.id"><option :value="c.nome"></option></template></datalist>
                 @error('municipio')<p class="erro-campo" role="alert">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label for="uf" class="campo-rotulo obrigatorio">UF</label>
-                <select id="uf" name="uf" :value="uf" @change="uf = $event.target.value" @input="uf = $event.target.value" class="campo-entrada {{ $errors->has('uf') ? 'campo-invalido' : '' }}" @disabled(! $podeEditar)>
+                <select id="uf" name="uf" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed pointer-events-none'" :tabindex="cepOk ? 0 : -1" :aria-disabled="!cepOk" @keydown="if (!cepOk) $event.preventDefault()" :value="uf" @change="uf = $event.target.value" @input="uf = $event.target.value" class="campo-entrada {{ $errors->has('uf') ? 'campo-invalido' : '' }}" @disabled(! $podeEditar)>
                     <option value="">UF</option>
                     @foreach (['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] as $sigla)<option value="{{ $sigla }}" @selected(strtoupper((string) old('uf', $tomador->uf)) === $sigla)>{{ $sigla }}</option>@endforeach
                 </select>

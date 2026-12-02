@@ -39,6 +39,30 @@
               })">
             @csrf
 
+            <x-status-nacional compacto />
+
+            @if (old('substitui_nota_id'))
+                @php $orig = \App\Models\NotaFiscal::find(old('substitui_nota_id')); @endphp
+                <section class="rounded-xl bg-info-100 border border-info-500/40 p-5 space-y-3" aria-labelledby="titulo-subst">
+                    <input type="hidden" name="substitui_nota_id" value="{{ old('substitui_nota_id') }}">
+                    <h2 id="titulo-subst" class="text-lg font-semibold text-info-800">Substituindo a NFS-e nº {{ $orig?->numero_nfse }}</h2>
+                    <p class="text-sm text-ink-800">Os dados da nota atual já estão preenchidos. Altere o que precisa mudar e emita: a SEFIN gera a nota nova e cancela a atual por substituição. A nota nova consome um crédito, como qualquer emissão. Pela regra nacional, a prefeitura pode limitar o prazo e o que pode mudar (por exemplo, no Simples Nacional não dá para trocar cliente, data de competência nem valor).</p>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div class="sm:col-span-2">
+                            <label for="sub_motivo" class="campo-rotulo obrigatorio">Motivo da substituição</label>
+                            <select id="sub_motivo" name="sub_motivo" class="campo-entrada">
+                                <option value="">Escolha…</option>
+                                @foreach (\App\Http\Controllers\NotaSubstituicaoController::MOTIVOS as $cod => $rot)<option value="{{ $cod }}" @selected(old('sub_motivo') === (string) $cod)>{{ $rot }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="sub_texto" class="campo-rotulo">Explique o motivo <span class="font-normal text-ink-600">(obrigatório em "Outros"; 15 a 255 caracteres)</span></label>
+                            <textarea id="sub_texto" name="sub_texto" rows="2" maxlength="255" class="campo-entrada">{{ old('sub_texto') }}</textarea>
+                        </div>
+                    </div>
+                </section>
+            @endif
+
             @if (session('duplicidade'))
                 <div role="alert" class="rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-900 space-y-2">
                     <div><b>Atenção:</b> {{ session('duplicidade') }}</div>
@@ -118,7 +142,7 @@
                     </div>
 
                     {{-- Endereço: obrigatório para a nota com destinatário. Vem do cadastro quando o cliente já existe; o CEP completa o resto. --}}
-                    <div class="space-y-3" x-data="enderecoCep(@js(route('cep.buscar', '__CEP__')))">
+                    <div class="space-y-3" x-data="enderecoCep(@js(route('cep.buscar', '__CEP__')))" x-effect="cepOk = String(end.cep || '').replace(/\D/g, '').length === 8">
                         <h3 class="text-base font-semibold">Endereço do cliente</h3>
                         <p class="campo-ajuda">Sem endereço completo e válido a nota não é enviada. Já vem do cadastro quando o cliente existe; o que você ajustar aqui atualiza o cadastro dele.</p>
                         <div class="grid gap-4 sm:grid-cols-6">
@@ -126,6 +150,7 @@
                                 <label for="cep" class="campo-rotulo obrigatorio">CEP</label>
                                 <input id="cep" name="cep" x-model="end.cep" x-mascara="cep" @input="buscar($event.target.value)" maxlength="9" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" @class(['campo-entrada font-mono', 'campo-invalido' => $erro('cep')])>
                                 @if ($erro('cep'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('cep') }}</p>@endif
+                                <p class="campo-ajuda" x-show="!cepOk && !estado" x-cloak>Informe o CEP para liberar o endereço.</p>
                                 <p class="campo-ajuda" x-show="estado" x-cloak aria-live="polite">
                                     <span x-show="estado === 'buscando'">Buscando o endereço…</span>
                                     <span x-show="estado === 'ok'" class="text-ok-800">Endereço preenchido. Confira e informe o número.</span>
@@ -134,31 +159,31 @@
                             </div>
                             <div class="sm:col-span-4">
                                 <label for="logradouro" class="campo-rotulo obrigatorio">Logradouro</label>
-                                <input id="logradouro" name="logradouro" x-model="end.logradouro" autocomplete="off" @class(['campo-entrada', 'campo-invalido' => $erro('logradouro')])>
+                                <input id="logradouro" name="logradouro" :readonly="!cepOk" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" :title="cepOk ? '' : 'Informe o CEP primeiro'" x-model="end.logradouro" autocomplete="off" @class(['campo-entrada', 'campo-invalido' => $erro('logradouro')])>
                                 @if ($erro('logradouro'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('logradouro') }}</p>@endif
                             </div>
                             <div class="sm:col-span-2">
                                 <label for="numero" class="campo-rotulo obrigatorio">Número</label>
-                                <input id="numero" name="numero" x-model="end.numero" maxlength="60" autocomplete="off" placeholder="123 ou S/N" @class(['campo-entrada', 'campo-invalido' => $erro('numero')])>
+                                <input id="numero" name="numero" :readonly="!cepOk" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" :title="cepOk ? '' : 'Informe o CEP primeiro'" x-model="end.numero" maxlength="60" autocomplete="off" placeholder="123 ou S/N" @class(['campo-entrada', 'campo-invalido' => $erro('numero')])>
                                 @if ($erro('numero'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('numero') }}</p>@endif
                             </div>
                             <div class="sm:col-span-4">
                                 <label for="complemento" class="campo-rotulo">Complemento</label>
-                                <input id="complemento" name="complemento" x-model="end.complemento" autocomplete="off" class="campo-entrada">
+                                <input id="complemento" name="complemento" :readonly="!cepOk" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" :title="cepOk ? '' : 'Informe o CEP primeiro'" x-model="end.complemento" autocomplete="off" class="campo-entrada">
                             </div>
                             <div class="sm:col-span-2">
                                 <label for="bairro" class="campo-rotulo obrigatorio">Bairro</label>
-                                <input id="bairro" name="bairro" x-model="end.bairro" autocomplete="off" @class(['campo-entrada', 'campo-invalido' => $erro('bairro')])>
+                                <input id="bairro" name="bairro" :readonly="!cepOk" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" :title="cepOk ? '' : 'Informe o CEP primeiro'" x-model="end.bairro" autocomplete="off" @class(['campo-entrada', 'campo-invalido' => $erro('bairro')])>
                                 @if ($erro('bairro'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('bairro') }}</p>@endif
                             </div>
                             <div class="sm:col-span-3">
                                 <label for="municipio" class="campo-rotulo obrigatorio">Município</label>
-                                <input id="municipio" name="municipio" x-model="end.municipio" autocomplete="off" @class(['campo-entrada', 'campo-invalido' => $erro('municipio')])>
+                                <input id="municipio" name="municipio" :readonly="!cepOk" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed'" :title="cepOk ? '' : 'Informe o CEP primeiro'" x-model="end.municipio" autocomplete="off" @class(['campo-entrada', 'campo-invalido' => $erro('municipio')])>
                                 @if ($erro('municipio'))<p class="mt-1 text-[13px] text-warn-800" role="alert">{{ $erro('municipio') }}</p>@endif
                             </div>
                             <div class="sm:col-span-1">
                                 <label for="uf" class="campo-rotulo obrigatorio">UF</label>
-                                <select id="uf" name="uf" x-model="end.uf" @class(['campo-entrada', 'campo-invalido' => $erro('uf')])>
+                                <select id="uf" name="uf" :class="cepOk ? '' : 'bg-gray-100 text-ink-600 cursor-not-allowed pointer-events-none'" :tabindex="cepOk ? 0 : -1" :aria-disabled="!cepOk" @keydown="if (!cepOk) $event.preventDefault()" x-model="end.uf" @class(['campo-entrada', 'campo-invalido' => $erro('uf')])>
                                     <option value="">UF</option>
                                     @foreach (['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] as $sigla)<option value="{{ $sigla }}">{{ $sigla }}</option>@endforeach
                                 </select>

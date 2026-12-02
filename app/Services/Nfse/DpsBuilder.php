@@ -89,6 +89,16 @@ class DpsBuilder
         }
         $this->el($doc, $inf, 'cLocEmi', $p['codigo_municipio']);
 
+        // Substituição: a SEFIN emite esta NFS-e e registra sozinha o cancelamento por substituição (105102) na original
+        if ($nota->chave_substituida) {
+            $subst = $this->el($doc, $inf, 'subst');
+            $this->el($doc, $subst, 'chSubstda', $nota->chave_substituida);
+            $this->el($doc, $subst, 'cMotivo', $nota->substituicao_motivo);
+            if (filled($nota->substituicao_texto)) {
+                $this->el($doc, $subst, 'xMotivo', $nota->substituicao_texto);
+            }
+        }
+
         // Prestador
         $prest = $this->el($doc, $inf, 'prest');
         $this->el($doc, $prest, 'CNPJ', $p['cnpj']);

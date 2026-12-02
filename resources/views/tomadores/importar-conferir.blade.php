@@ -1,4 +1,4 @@
-<x-app-layout titulo="Conferir importação de tomadores">
+<x-app-layout titulo="Conferir importação de clientes">
     @php
         $fmt = fn ($n) => number_format($n, 0, ',', '.');
         $acoes = ['novo' => ['novo', 'bg-info-100 text-info-800'], 'atualizar' => ['atualizar', 'bg-brand-100 text-ok-800'], 'sem_mudanca' => ['sem mudança', 'bg-gray-100 text-ink-700']];
@@ -11,8 +11,8 @@
 
     <div class="max-w-[1240px] mx-auto px-4 sm:px-8 py-8 space-y-6">
         <div class="space-y-3">
-            <a href="{{ route('tomadores.index') }}" class="link text-sm">← Tomadores (Clientes)</a>
-            <h1 class="text-3xl font-semibold">Importar tomadores</h1>
+            <a href="{{ route('tomadores.index') }}" class="link text-sm">← Clientes</a>
+            <h1 class="text-3xl font-semibold">Importar clientes</h1>
             <x-passos :atual="2" :rotulos="['Escolher arquivo', 'Conferir', 'Importar']" />
             <p class="text-[15px] text-ink-700"><b>Nada foi gravado ainda.</b> Confira a prévia abaixo e escolha o que importar.</p>
         </div>
@@ -27,7 +27,7 @@
                     <span class="w-11 h-11 rounded-lg bg-brand-100 text-ok-800 flex items-center justify-center font-mono text-xs font-medium" aria-hidden="true">{{ strtoupper(pathinfo($arquivo, PATHINFO_EXTENSION)) }}</span>
                     <div class="min-w-0">
                         <div class="font-medium truncate">{{ $arquivo }}</div>
-                        <div class="text-[13px] text-ink-600">{{ $fmt($total) }} {{ $total === 1 ? 'linha lida' : 'linhas lidas' }} · tomadores de {{ $empresa?->razao_social }}</div>
+                        <div class="text-[13px] text-ink-600">{{ $fmt($total) }} {{ $total === 1 ? 'linha lida' : 'linhas lidas' }} · clientes de {{ $empresa?->razao_social }}</div>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">

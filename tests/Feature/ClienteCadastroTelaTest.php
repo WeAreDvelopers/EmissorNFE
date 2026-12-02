@@ -61,7 +61,7 @@ class ClienteCadastroTelaTest extends TestCase
         $ordem = array_map(fn ($c) => strpos($html, 'name="'.$c.'"'), ['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'municipio', 'uf']);
         $this->assertSame($ordem, collect($ordem)->sort()->values()->all(), 'campos fora da ordem lógica');
         $this->assertNotContains(false, $ordem);
-        $this->get(route('tomadores.index'))->assertSee('Novo tomador');
+        $this->get(route('tomadores.index'))->assertSee('Novo cliente');
     }
 
     public function test_cadastra_cliente_completo_normalizando_os_campos(): void
@@ -326,5 +326,27 @@ class ClienteCadastroTelaTest extends TestCase
             $this->post(route('tomadores.store'), $this->dados(['numero' => $digitado]))->assertSessionHasNoErrors();
             $this->assertSame($salvo, Tomador::firstOrFail()->numero, $digitado);
         }
+    }
+
+    public function test_csv_de_clientes_vem_com_bom_acentos_certos_e_respeita_o_filtro(): void
+    {
+        $this->post(route('tomadores.store'), $this->dados(['nome' => 'Manutenção e Gestão Ltda', 'numero' => '0012']))->assertSessionHasNoErrors();
+        $this->post(route('tomadores.store'), $this->dados(['documento' => '529.982.247-25', 'nome' => 'João da Conceição', 'municipio' => 'São Paulo']))->assertSessionHasNoErrors();
+
+        $r = $this->get(route('tomadores.csv'))->assertOk()->assertDownload('clientes-'.now('America/Sao_Paulo')->format('Y-m-d').'.csv');
+        $csv = $r->streamedContent();
+
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $this->assertTrue(mb_check_encoding($csv, 'UTF-8'));
+        $this->assertStringContainsString('"Nome / Razão social";"Nome fantasia";"CNPJ/CPF"', $csv);
+        $this->assertStringContainsString('"Manutenção e Gestão Ltda"', $csv);
+        $this->assertStringContainsString('"19.566.539/0001-30"', $csv);
+        $this->assertStringContainsString('"529.982.247-25"', $csv);
+        $this->assertStringContainsString('"=""0012"""', $csv, 'número com zero à esquerda não pode virar 12 no Excel');
+        $this->assertStringContainsString('"01310-100"', $csv);
+
+        $filtrado = $this->get(route('tomadores.csv', ['tipo' => 'pf']))->streamedContent();
+        $this->assertStringContainsString('João da Conceição', $filtrado);
+        $this->assertStringNotContainsString('Manutenção e Gestão', $filtrado);
     }
 }

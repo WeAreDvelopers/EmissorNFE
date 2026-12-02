@@ -45,7 +45,7 @@ class ImportadorClientes
 
     /**
      * Modelo para baixar. Linha 1: CNPJ e razão social do emitente (só para identificar de quem é a planilha; o app não os lê);
-     * linha 2: cabeçalhos; a partir da linha 3: um tomador por linha. As regras detalhadas ficam numa aba protegida.
+     * linha 2: cabeçalhos; a partir da linha 3: um cliente por linha. As regras detalhadas ficam numa aba protegida.
      */
     public function modelo(?\App\Models\Emitente $emitente = null): Spreadsheet
     {
@@ -77,13 +77,13 @@ class ImportadorClientes
 
         $ajuda = $livro->createSheet()->setTitle('Como preencher');
         $linhas = [
-            ['Como preencher a planilha de tomadores (clientes)'],
+            ['Como preencher a planilha de clientes'],
             [''],
             ['• Linha 1: CNPJ e razão social do emitente. Serve só para identificar de quem é a planilha; não precisa mexer.'],
-            ['• Linha 2: cabeçalhos. Não mude os nomes nem a ordem. Preencha a aba "Clientes" a partir da linha 3, um tomador por linha.'],
-            ['• CNPJ/CPF é obrigatório (com ou sem pontuação). Razão Social/Nome é obrigatório para tomador novo.'],
-            ['• Tomador que já existe (mesmo CNPJ/CPF): só os campos preenchidos são atualizados. Célula vazia mantém o que já está cadastrado.'],
-            ['• Para emitir nota o tomador precisa de endereço completo (logradouro, número, bairro, município, UF e CEP). O e-mail é opcional.'],
+            ['• Linha 2: cabeçalhos. Não mude os nomes nem a ordem. Preencha a aba "Clientes" a partir da linha 3, um cliente por linha.'],
+            ['• CNPJ/CPF é obrigatório (com ou sem pontuação). Razão Social/Nome é obrigatório para cliente novo.'],
+            ['• Cliente que já existe (mesmo CNPJ/CPF): só os campos preenchidos são atualizados. Célula vazia mantém o que já está cadastrado.'],
+            ['• Para emitir nota o cliente precisa de endereço completo (logradouro, número, bairro, município, UF e CEP). O e-mail é opcional.'],
             ['• E-mails: separe por vírgula ou ponto e vírgula. O primeiro é o principal e vai no XML da nota; o aviso de nota emitida vai para todos.'],
             ['• UF com 2 letras (ex.: SP). O código IBGE do município é descoberto sozinho pelo nome e pela UF (ou pelo CEP).'],
             ['• Linhas com problema são listadas depois da importação; as demais são importadas normalmente.'],
@@ -357,7 +357,7 @@ class ImportadorClientes
             }
         }
 
-        throw new \RuntimeException('Arquivo fora do padrão: não encontramos a coluna "CNPJ/CPF" nos cabeçalhos (linha 2). Baixe a planilha modelo de tomadores e copie os dados para ela.');
+        throw new \RuntimeException('Arquivo fora do padrão: não encontramos a coluna "CNPJ/CPF" nos cabeçalhos (linha 2). Baixe a planilha modelo de clientes e copie os dados para ela.');
     }
 
     /** @return array<string,int> campo => índice da coluna */

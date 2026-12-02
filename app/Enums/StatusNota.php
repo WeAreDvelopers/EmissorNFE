@@ -12,6 +12,7 @@ enum StatusNota: string
     case Emitida    = 'emitida';     // NFS-e autorizada
     case Rejeitada  = 'rejeitada';   // SEFIN recusou (erro de negócio — corrigir dados)
     case Falhou     = 'falhou';      // erro técnico após todas as tentativas
+    case Substituida = 'substituida'; // NFS-e emitida e depois trocada por outra (evento 105102); não conta como emitida
     case Cancelada  = 'cancelada';   // NFS-e emitida e depois cancelada (evento 101101); não conta como emitida
 
     /** Texto para o usuário (sem jargão). */
@@ -27,6 +28,7 @@ enum StatusNota: string
             self::Rejeitada => 'Recusada pela prefeitura',
             self::Falhou    => 'Não saiu: instabilidade',
             self::Cancelada => 'Cancelada',
+            self::Substituida => 'Substituída',
         };
     }
 
@@ -34,7 +36,7 @@ enum StatusNota: string
     public function grupo(): string
     {
         return match ($this) {
-            self::Emitida, self::Cancelada => 'emitida',   // ciclo concluído (a cancelada só muda o selo)
+            self::Emitida, self::Cancelada, self::Substituida => 'emitida',   // ciclo concluído (a cancelada só muda o selo)
             self::Invalida, self::Rejeitada, self::Falhou => 'atencao',
             default => 'andamento',
         };
@@ -57,6 +59,10 @@ enum StatusNota: string
     {
         if ($this === self::Cancelada) {
             return 'bg-perigo-600 text-white';
+        }
+
+        if ($this === self::Substituida) {
+            return 'bg-info-100 text-info-800';
         }
 
         return match ($this->grupo()) {

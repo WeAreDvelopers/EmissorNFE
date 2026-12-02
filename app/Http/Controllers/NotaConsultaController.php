@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /** Consulta de notas de todos os lotes: por cliente, número da NFS-e, chave, situação, empresa e competência. */
 class NotaConsultaController extends Controller
 {
-    public const GRUPOS = ['todas' => 'Todas', 'emitida' => 'Emitidas', 'andamento' => 'Em andamento', 'atencao' => 'Precisam de você'];
+    public const GRUPOS = ['todas' => 'Todas', 'cancelada' => 'Canceladas', 'andamento' => 'Em andamento', 'emitida' => 'Emitidas', 'atencao' => 'Precisam de você', 'substituida' => 'Substituídas'];
 
     public const ORIGENS = ['planilha' => 'Importação de planilha', 'web' => 'Nota Rápida (tela)', 'portal' => 'Portal nacional / outros sistemas'];
 
@@ -22,7 +22,7 @@ class NotaConsultaController extends Controller
     {
         $this->authorize('consultar');
 
-        $consulta = self::filtrar(NotaFiscal::with(['emitente', 'importacao', 'tomador']), $request)->orderByDesc('id');
+        $consulta = self::filtrar(NotaFiscal::with(['emitente', 'importacao', 'tomador', 'substitui', 'substituidaPor']), $request)->orderByDesc('id');
         [$ordem, $dir] = Ordenacao::aplicar($consulta, $request, self::ORDENAVEIS);
 
         return view('notas.index', [
@@ -61,6 +61,8 @@ class NotaConsultaController extends Controller
         }
 
         match ($request->query('grupo')) {
+            'cancelada' => $consulta->where('status', StatusNota::Cancelada),
+            'substituida' => $consulta->where('status', StatusNota::Substituida),
             'emitida'   => $consulta->where('status', StatusNota::Emitida),
             'andamento' => $consulta->whereIn('status', StatusNota::andamento()),
             'atencao'   => $consulta->whereIn('status', StatusNota::atencao()),

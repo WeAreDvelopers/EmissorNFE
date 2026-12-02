@@ -19,6 +19,23 @@ class TomadorController extends Controller
     {
         $this->authorize('consultar');
 
+        [$consulta, $busca, $soPendentes, $tipo] = $this->filtrada($request);
+
+        [$ordem, $dir] = Ordenacao::aplicar($consulta, $request, ['cliente' => 'nome', 'cidade' => 'municipio', 'emails' => 'emails', 'situacao' => 'pendente']);
+
+        return view('tomadores.index', [
+            'ordem' => $ordem, 'dir' => $dir,
+            'tomadores'  => $consulta->paginate(25)->withQueryString(),
+            'busca'      => $busca,
+            'soPendentes' => $soPendentes,
+            'tipo'       => $tipo,
+            'totalPendentes' => Tomador::where('pendente', true)->count(),
+        ]);
+    }
+
+    /** Consulta da lista com os filtros da tela (busca, pendentes e tipo); a planilha CSV usa a mesma. */
+    private function filtrada(Request $request): array
+    {
         $busca = trim((string) $request->query('q', ''));
         $soPendentes = $request->boolean('pendentes');
         $tipo = in_array($request->query('tipo'), ['pf', 'pj'], true) ? $request->query('tipo') : '';
@@ -42,16 +59,48 @@ class TomadorController extends Controller
             $consulta->whereRaw('length(documento) = ?', [$tipo === 'pf' ? 11 : 14]);   // CPF = 11 números, CNPJ = 14
         }
 
-        [$ordem, $dir] = Ordenacao::aplicar($consulta, $request, ['cliente' => 'nome', 'cidade' => 'municipio', 'emails' => 'emails', 'situacao' => 'pendente']);
+        return [$consulta, $busca, $soPendentes, $tipo];
+    }
 
-        return view('tomadores.index', [
-            'ordem' => $ordem, 'dir' => $dir,
-            'tomadores'  => $consulta->paginate(25)->withQueryString(),
-            'busca'      => $busca,
-            'soPendentes' => $soPendentes,
-            'tipo'       => $tipo,
-            'totalPendentes' => Tomador::where('pendente', true)->count(),
-        ]);
+    /**
+     * Planilha CSV dos clientes (com os filtros da tela). Abre direto no Excel com os acentos certos:
+     * UTF-8 com marca BOM, separador ponto e vírgula e fim de linha do Windows. CPF/CNPJ, telefone e CEP vão com máscara.
+     */
+    public function csv(Request $request)
+    {
+        $this->authorize('consultar');
+        [$consulta] = $this->filtrada($request);
+        $consulta->reorder('nome');
+
+        // Texto que o Excel não pode "interpretar": número com zero à esquerda fica como texto, e = + - @ no começo não vira fórmula
+        $t = function ($v) {
+            $v = (string) $v;
+            if (preg_match('/^0\d+$/', $v)) {
+                return '="'.$v.'"';
+            }
+
+            return preg_match('/^[=+\-@]/', $v) ? "'".$v : $v;
+        };
+        $arquivo = 'clientes-'.now('America/Sao_Paulo')->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($consulta, $t) {
+            $f = fopen('php://output', 'w');
+            fwrite($f, "\xEF\xBB\xBF");
+            $linha = function (array $campos) use ($f) {
+                fwrite($f, implode(';', array_map(fn ($c) => '"'.str_replace('"', '""', (string) $c).'"', $campos))."\r\n");
+            };
+            $linha(['Nome / Razão social', 'Nome fantasia', 'CNPJ/CPF', 'Tipo', 'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Município', 'UF', 'Código IBGE', 'E-mails', 'Situação', 'Cadastro completo', 'Notas emitidas', 'Observações']);
+            $consulta->chunk(500, function ($lote) use ($linha, $t) {
+                foreach ($lote as $c) {
+                    $linha([
+                        $t($c->nome), $t($c->nome_fantasia), \App\Support\Documento::formatar($c->documento), strlen((string) $c->documento) === 11 ? 'Pessoa física' : 'Pessoa jurídica',
+                        $c->cep ? substr($c->cep, 0, 5).'-'.substr($c->cep, 5) : '', $t($c->logradouro), $t($c->numero), $t($c->complemento), $t($c->bairro), $t($c->municipio), $c->uf,
+                        $t($c->codigo_municipio), implode(', ', $c->emails ?? []), $c->ativo ? 'Ativo' : 'Inativo', $c->pendente ? 'Não (endereço pendente)' : 'Sim', (int) $c->notas_emitidas, $t($c->observacoes),
+                    ]);
+                }
+            });
+            fclose($f);
+        }, $arquivo, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Planilha modelo para cadastrar clientes em lote. */
@@ -69,7 +118,7 @@ class TomadorController extends Controller
         return response()->download($arquivo, 'modelo-clientes.xlsx')->deleteFileAfterSend(true);
     }
 
-    /** Tela de importação da planilha de tomadores (mesmo padrão da importação de notas). */
+    /** Tela de importação da planilha de clientes (mesmo padrão da importação de notas). */
     public function telaImportar()
     {
         $this->authorize('emitir');
@@ -331,7 +380,7 @@ class TomadorController extends Controller
             ]);
         }
 
-        // Fica na tela do tomador com o pop-up de confirmação; o OK leva de volta para a lista
+        // Fica na tela do cliente com o pop-up de confirmação; o OK leva de volta para a lista
         return redirect()->route('tomadores.editar', $tomador)
             ->with('confirmacao', "Cadastro de “{$tomador->nome}” atualizado com sucesso.")
             ->with('confirmacao_destino', route('tomadores.index'));

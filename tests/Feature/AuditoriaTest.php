@@ -44,6 +44,7 @@ class AuditoriaTest extends TestCase
                 'cnpj' => '19534920000118', 'razao_social' => 'Moneycar Ltda', 'codigo_municipio' => '3550308', 'op_simples_nacional' => 3, 'regime_apuracao_sn' => 1,
                 'regime_especial' => 0, 'aliquota_simples' => 6, 'codigo_tributacao_municipal' => '001', 'serie_dps' => '00001', 'informar_serie_dps' => '1', 'ambiente' => 2, 'codigo_servico_padrao' => '010302', 'descricao_servico_padrao' => 'Suporte',
             ]);
+            \App\Models\CodigoMunicipal::create(['conta_id' => $this->conta->id, 'emitente_id' => $this->emitente->id, 'codigo' => '001']);
         });
     }
 
@@ -79,6 +80,18 @@ class AuditoriaTest extends TestCase
         $this->assertSame('00002', $r->detalhes['serie_dps']['para']);
         $this->assertArrayNotHasKey('certificado_senha', $r->detalhes);
         $this->assertArrayNotHasKey('ambiente', $r->detalhes, 'campo que não mudou não entra');
+    }
+
+    public function test_incluir_so_um_subcodigo_registra_apenas_ele(): void
+    {
+        $dados = $this->dadosEmpresa();
+        $dados['codigos'] = [['codigo' => '001', 'descricao' => '', 'servico' => ''], ['codigo' => '777', 'descricao' => 'Novo subcódigo', 'servico' => '']];
+
+        $this->actingAs($this->dono)->put(route('emitentes.update', $this->emitente), $dados)->assertSessionHasNoErrors();
+
+        $r = $this->ultima('empresa_alterada');
+        $this->assertSame(['codigos_municipais'], array_keys($r->detalhes), 'nenhum outro campo aparece como alterado');
+        $this->assertStringContainsString('777 — Novo subcódigo', $r->detalhes['codigos_municipais']['para']);
     }
 
     public function test_salvar_sem_mudar_nada_nao_gera_registro(): void

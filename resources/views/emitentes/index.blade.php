@@ -31,7 +31,7 @@
                             @if ($e->id === $empresaAtivaId)
                                 <span class="pill bg-ok-100 text-ok-800">em uso</span>
                             @else
-                                <form method="POST" action="{{ route('emitentes.administrar', $e) }}" class="inline">@csrf<button class="btn-acao" title="Passar a administrar esta empresa: notas, importações e tomadores mudam para ela">Administrar</button></form>
+                                <form method="POST" action="{{ route('emitentes.administrar', $e) }}" class="inline">@csrf<button class="btn-acao" title="Passar a administrar esta empresa: notas, importações e clientes mudam para ela">Administrar</button></form>
                             @endif
                             @can('gerenciar-emitentes')<a class="link ms-3" href="{{ route('emitentes.editar', $e) }}">Editar</a>@endcan
                         </td>

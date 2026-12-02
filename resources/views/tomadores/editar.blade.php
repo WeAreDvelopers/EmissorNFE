@@ -1,10 +1,10 @@
-<x-app-layout :titulo="'Tomador · '.$tomador->nome">
+<x-app-layout :titulo="'Cliente · '.$tomador->nome">
     @php $podeEditar = Gate::allows('emitir'); $rotulos = \App\Models\Tomador::CAMPOS; $fmt = fn ($v) => is_array($v) ? implode(', ', $v) : ($v === null || $v === '' ? '—' : $v); @endphp
 
     <div class="max-w-[1160px] mx-auto px-4 sm:px-8 py-8 space-y-6" x-data="{ historico: false }" >
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-2">
-                <a href="{{ route('tomadores.index') }}" class="link text-sm">← Tomadores (Clientes)</a>
+                <a href="{{ route('tomadores.index') }}" class="link text-sm">← Clientes</a>
                 <h1 class="text-3xl font-semibold">{{ $tomador->nome }}</h1>
                 <p class="text-base text-ink-900"><span class="font-mono font-bold">{{ \App\Support\Documento::formatar($tomador->documento) }}</span> <span class="pill align-middle ms-1 {{ $tomador->tipoPessoa() === 'PF' ? 'bg-info-100 text-info-800' : 'bg-gray-100 text-ink-700' }}">{{ $tomador->tipoPessoa() === 'PF' ? 'Pessoa física (PF)' : 'Pessoa jurídica (PJ)' }}</span></p>
             </div>

@@ -51,6 +51,7 @@
                             <summary class="cursor-pointer text-[13px] text-brand-600">Ver detalhes</summary>
                             <div class="mt-1.5 text-[13px] space-y-0.5">
                                 @foreach ($r->detalhes as $campo => $valor)
+                                    @continue(is_array($valor) && array_key_exists('de', $valor) && array_key_exists('para', $valor) && (is_array($valor['de']) || is_array($valor['para']) ? json_encode($valor['de']) === json_encode($valor['para']) : (is_numeric($valor['de']) && is_numeric($valor['para']) ? (float) $valor['de'] === (float) $valor['para'] : (string) $valor['de'] === (string) $valor['para'])))
                                     <div>
                                         <b>{{ $campo }}:</b>
                                         @if (is_array($valor) && array_key_exists('de', $valor) && array_key_exists('para', $valor))

@@ -78,7 +78,7 @@ class SincronizadorDfe
         $tipo = strtoupper((string) $d['tipo']);
 
         if (str_contains($tipo, 'EVENTO')) {
-            if (str_contains(strtoupper((string) $d['evento']), 'CANCEL')) {
+            if (str_contains(strtoupper((string) $d['evento']), 'CANCEL') || str_contains(strtoupper((string) $d['evento']), 'SUBSTIT')) {
                 $this->cancelar($xml, $d, $r);
             } else {
                 $r['ignorados']++;   // confirmação do tomador etc.: não muda nada para nós
@@ -180,7 +180,14 @@ class SincronizadorDfe
 
         $nota = NotaFiscal::semIsolamento()->where('chave_acesso', $chave)->first();
         if ($nota) {
-            if ($nota->status === StatusNota::Emitida) {
+            if ($nota->status === StatusNota::Emitida && ($substituta = $v('//*[local-name()="chSubstituta"]'))) {
+                // Cancelamento por substituição (105102): a original fica "substituída" e aponta para a nota nova, se ela já está aqui
+                $nota->forceFill([
+                    'status' => StatusNota::Substituida, 'cancelada_em' => $quando, 'cancelamento_motivo' => $motivo, 'cancelamento_codigo' => $codigo,
+                    'xml_cancelamento' => $d['xml'], 'substituida_por_id' => NotaFiscal::semIsolamento()->where('chave_acesso', $substituta)->value('id'),
+                ])->save();
+                $r['cancelamentos']++;
+            } elseif ($nota->status === StatusNota::Emitida) {
                 $nota->forceFill(['status' => StatusNota::Cancelada, 'cancelada_em' => $quando, 'cancelamento_motivo' => $motivo, 'cancelamento_codigo' => $codigo, 'xml_cancelamento' => $d['xml']])->save();
                 $r['cancelamentos']++;
             }

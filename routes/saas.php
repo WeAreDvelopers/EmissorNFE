@@ -99,10 +99,11 @@ Route::middleware(['auth', 'conta'])->group(function () {
     Route::post('/notas/manual', [\App\Http\Controllers\NotaManualController::class, 'store'])->name('notas.manual.store');
     Route::get('/clientes/buscar', [\App\Http\Controllers\NotaManualController::class, 'clientes'])->middleware('throttle:120,1')->name('tomadores.buscar');
 
-    // Clientes (tomadores): cadastro por conta, com histórico de alterações
+    // Clientes: cadastro por conta, com histórico de alterações
     // Sem empresa ativa o filtro por emitente some: então nenhuma rota de tomador abre sem uma empresa escolhida.
     Route::middleware(\App\Http\Middleware\ExigirEmpresaAtiva::class)->group(function () {
         Route::get('/clientes', [TomadorController::class, 'index'])->name('tomadores.index');
+        Route::get('/clientes/exportar', [TomadorController::class, 'csv'])->name('tomadores.csv');
         Route::get('/clientes/modelo', [TomadorController::class, 'modelo'])->name('tomadores.modelo');
         Route::get('/clientes/importar', [TomadorController::class, 'telaImportar'])->name('tomadores.importar.tela');
         Route::post('/clientes/importar', [TomadorController::class, 'importar'])->name('tomadores.importar');
@@ -118,6 +119,7 @@ Route::middleware(['auth', 'conta'])->group(function () {
     });
 
     // Cancelamento de NFS-e emitida (somente o dono)
+    Route::get('/notas/{nota}/substituir', [\App\Http\Controllers\NotaSubstituicaoController::class, 'form'])->name('notas.substituir');
     Route::get('/notas/{nota}/cancelar', [\App\Http\Controllers\NotaCancelamentoController::class, 'form'])->name('notas.cancelar.form');
     Route::post('/notas/{nota}/cancelar', [\App\Http\Controllers\NotaCancelamentoController::class, 'store'])->name('notas.cancelar');
 
@@ -130,6 +132,7 @@ Route::middleware(['auth', 'conta'])->group(function () {
     Route::get('/notas-recebidas', [\App\Http\Controllers\NotaRecebidaController::class, 'index'])->name('notas.recebidas');
     Route::get('/relatorios', [RelatorioController::class, 'index'])->name('relatorios.index');
     Route::get('/relatorios/csv', [RelatorioController::class, 'csv'])->name('relatorios.csv');
+    Route::get('/relatorios/planilha', [RelatorioController::class, 'planilha'])->name('relatorios.planilha');
 
     // Notas que precisam de ação, correção e reenvio
     Route::get('/pendencias', [NotaController::class, 'pendencias'])->name('pendencias');

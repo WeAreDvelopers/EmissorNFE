@@ -1,8 +1,8 @@
-<x-app-layout titulo="Importar tomadores">
+<x-app-layout titulo="Importar clientes">
     <div class="max-w-[1160px] mx-auto px-4 sm:px-8 py-8 space-y-6">
         <div class="space-y-3">
-            <a href="{{ route('tomadores.index') }}" class="link text-sm">← Tomadores (Clientes)</a>
-            <h1 class="text-3xl font-semibold">Importar tomadores</h1>
+            <a href="{{ route('tomadores.index') }}" class="link text-sm">← Clientes</a>
+            <h1 class="text-3xl font-semibold">Importar clientes</h1>
             <x-passos :atual="1" :rotulos="['Escolher arquivo', 'Conferir', 'Importar']" />
             <p class="text-[15px] text-ink-700">Envie a planilha. Primeiro você confere a prévia; só depois os dados são gravados, e você decide se importa só os válidos ou também os que têm erro.</p>
         </div>
@@ -30,7 +30,7 @@
                 @enderror
 
                 @if ($empresa)
-                    <p class="text-[15px]"><span class="campo-rotulo block">Tomadores da empresa</span><b>{{ $empresa->razao_social }}</b> <span class="font-mono text-ink-600">· {{ \App\Support\Documento::formatar($empresa->cnpj) }}</span></p>
+                    <p class="text-[15px]"><span class="campo-rotulo block">Clientes da empresa</span><b>{{ $empresa->razao_social }}</b> <span class="font-mono text-ink-600">· {{ \App\Support\Documento::formatar($empresa->cnpj) }}</span></p>
                     <p class="text-sm text-ink-700 -mb-2">Use a planilha no modelo: <a href="{{ route('tomadores.modelo') }}" class="link">baixar modelo desta empresa</a> (a linha 1 vem com o CNPJ e a razão social dela). Os tomadores importados ficam só nesta empresa.</p>
                 @endif
 
@@ -68,14 +68,14 @@
                                 <span class="w-14 h-14 rounded-full bg-white/95 text-brand-600 shadow-lg flex items-center justify-center transition-transform group-hover:scale-110"><svg class="w-6 h-6 ms-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
                             </span>
                         </span>
-                        <span class="mt-2 block text-sm font-medium text-ink-900">Ver como importar tomadores</span>
+                        <span class="mt-2 block text-sm font-medium text-ink-900">Ver como importar clientes</span>
                     </button>
                 @endif
                 <dl class="mt-3 text-[13px] leading-snug divide-y divide-gray-200">
                     @foreach ([
                         ['Linha 1', 'CNPJ e razão social do emitente. Só identifica a planilha.'],
-                        ['Linha 2', 'Cabeçalhos. Os tomadores começam na linha 3.'],
-                        ['CNPJ/CPF', 'Obrigatório. Razão Social/Nome é obrigatório para tomador novo.'],
+                        ['Linha 2', 'Cabeçalhos. Os clientes começam na linha 3.'],
+                        ['CNPJ/CPF', 'Obrigatório. Razão Social/Nome é obrigatório para cliente novo.'],
                         ['Já existe?', 'Mesmo CNPJ/CPF atualiza só o que veio preenchido. Célula vazia mantém o cadastro.'],
                         ['Endereço', 'Para emitir nota: logradouro, número, bairro, município, UF e CEP. O e-mail é opcional.'],
                         ['Regras completas', 'Estão na aba “Como preencher” do modelo (somente leitura).'],
@@ -91,10 +91,10 @@
     @if ($temVideo)
         {{-- Player do tutorial: só carrega o vídeo quando o usuário abre --}}
         <div x-data="{ aberto: false }" @abrir-video.window="aberto = true" @keydown.escape.window="aberto = false" x-show="aberto" x-cloak x-transition.opacity.duration.150ms
-             class="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8 bg-black/70" role="dialog" aria-modal="true" aria-label="Tutorial de importação de tomadores" @click.self="aberto = false">
+             class="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8 bg-black/70" role="dialog" aria-modal="true" aria-label="Tutorial de importação de clientes" @click.self="aberto = false">
             <div class="w-full max-w-[960px] rounded-xl bg-white overflow-hidden shadow-[0_28px_90px_rgba(0,0,0,.6),0_6px_20px_rgba(0,0,0,.35)] ring-1 ring-white/15">
                 <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-linha">
-                    <h2 class="text-base font-semibold">Como importar tomadores</h2>
+                    <h2 class="text-base font-semibold">Como importar clientes</h2>
                     <button type="button" @click="aberto = false" class="w-10 h-10 -me-1.5 inline-flex items-center justify-center rounded-lg hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600" aria-label="Fechar vídeo">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>

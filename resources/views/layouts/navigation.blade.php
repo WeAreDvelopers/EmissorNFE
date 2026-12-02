@@ -44,7 +44,7 @@
                 ['inicio', 'Início', 'consultar', 'inicio', 'inicio'],
                 ['notas.manual', 'Nota Rápida', 'emitir', 'notas.manual*', 'raio'],
                 ['notas.index', 'Notas', 'consultar', 'notas.index|importacoes.*', 'notas'],
-                ['tomadores.index', 'Tomadores (Clientes)', 'consultar', 'tomadores.*', 'clientes'],
+                ['tomadores.index', 'Clientes', 'consultar', 'tomadores.*', 'clientes'],
             ],
             'Conta' => [
                 ['creditos.index', 'Créditos', 'consultar', 'creditos.*', 'creditos'],

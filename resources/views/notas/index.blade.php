@@ -14,6 +14,8 @@
             </div>
         </div>
 
+        <x-status-nacional compacto />
+
         @php $temFiltro = collect($filtros)->filter(fn ($v) => filled($v) && $v !== 'todas')->isNotEmpty(); @endphp
         <form method="GET" class="card p-4 sm:p-5 space-y-4">
             {{-- Linha 1: o que procurar. Linha 2: onde e quando. Os botões ficam sempre dentro do cartão. --}}
@@ -76,12 +78,14 @@
                     <div>
                         @php $dica = $n->status->grupo() === 'atencao' ? \App\Support\ExplicacaoErro::para($n) : null; @endphp
                         <x-selo-situacao :nota="$n" :dica="$dica" />
-                        @if (in_array($n->status, [\App\Enums\StatusNota::Emitida, \App\Enums\StatusNota::Cancelada], true) && $n->numero_nfse)<div class="text-[13px] mt-1">NFS-e nº <b class="font-mono">{{ $n->numero_nfse }}</b></div>@endif
+                        @if (in_array($n->status, [\App\Enums\StatusNota::Emitida, \App\Enums\StatusNota::Cancelada, \App\Enums\StatusNota::Substituida], true) && $n->numero_nfse)<div class="text-[13px] mt-1">NFS-e nº <b class="font-mono">{{ $n->numero_nfse }}</b></div>@endif
                         @if ($dica)<div class="text-xs text-warn-900 mt-1 leading-snug">{{ \Illuminate\Support\Str::limit($dica['o_que_aconteceu'], 90) }}</div>@endif
+                        @if ($n->status === \App\Enums\StatusNota::Substituida)<div class="text-xs text-ink-600 mt-0.5">Substituída @if ($n->substituidaPor)pela nº {{ $n->substituidaPor->numero_nfse ?: '…' }}@endif</div>@endif
+                        @if ($n->substitui_nota_id && $n->status === \App\Enums\StatusNota::Emitida)<div class="text-xs text-info-800 mt-0.5">Substitui a nº {{ $n->substitui?->numero_nfse }}</div>@endif
                         @if ($n->status === \App\Enums\StatusNota::Cancelada)<div class="text-xs text-ink-600 mt-0.5">Cancelada em {{ $n->cancelada_em?->timezone('America/Sao_Paulo')->format('d/m/Y') }}</div>@endif
                     </div>
                     <div class="sm:text-right">
-                        @if ($n->status === \App\Enums\StatusNota::Emitida && $n->xml_nfse)
+                        @if (in_array($n->status, [\App\Enums\StatusNota::Emitida, \App\Enums\StatusNota::Cancelada, \App\Enums\StatusNota::Substituida], true) && $n->xml_nfse)
                             <x-nota-documentos :nota="$n" />
                         @endif
                         @if (in_array($n->status, [\App\Enums\StatusNota::Falhou, \App\Enums\StatusNota::Enviando, \App\Enums\StatusNota::Pendente], true) && $n->numero_dps)

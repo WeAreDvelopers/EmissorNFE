@@ -1,5 +1,5 @@
 {{-- Cabeçalho: a empresa que está sendo administrada (logo, nome, CNPJ, ambiente) e a troca de empresa.
-     Notas, importações e tomadores mostrados abaixo são só dela. --}}
+     Notas, importações e clientes mostrados abaixo são só dela. --}}
 @php
     $cabEmpresa = auth()->check() && ! request()->routeIs('master.*') ? app(\App\Support\Tenancy\EmitenteAtual::class)->emitente() : null;
     $cabEmpresas = $cabEmpresa ? \App\Models\Emitente::where('ativo', true)->orderBy('razao_social')->get() : collect();

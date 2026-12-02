@@ -7,7 +7,7 @@ use Closure;
 
 /**
  * A empresa (emitente) que o usuário está administrando agora, escolhida no menu lateral.
- * Notas, importações e tomadores (clientes) só aparecem e só são criados dentro dela (trait PertenceAoEmitente).
+ * Notas, importações e clientes só aparecem e só são criados dentro dela (trait PertenceAoEmitente).
  * Fora de requisição de tela (jobs, webhooks, painel master) fica vazia e nada é filtrado.
  */
 class EmitenteAtual

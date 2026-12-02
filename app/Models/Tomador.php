@@ -8,7 +8,7 @@ use App\Models\Concerns\PertenceAoEmitente;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Cliente (tomador do serviço) de uma conta. */
+/** Cliente de uma conta. */
 class Tomador extends Model
 {
     use PertenceAConta, PertenceAoEmitente;

@@ -217,20 +217,29 @@ class ConciliacaoConsultaRelatorioTest extends TestCase
         $this->actingAs($this->user)->get(route('relatorios.index', ['mes' => '2026-11']))->assertRedirect(route('inicio', ['mes' => '2026-11']));
     }
 
-    public function test_csv_do_relatorio_traz_as_emitidas_do_mes_com_bom_e_ponto_e_virgula(): void
+    public function test_planilha_do_relatorio_e_excel_com_acento_valor_em_reais_e_chave_como_texto(): void
     {
-        $this->nota(['valor' => 1234.5, 'data_competencia' => '2026-11-03', 'tomador_nome' => 'Cliente A', 'numero_nfse' => '7']);
+        $chave = '35503082219534920000118000000000003426123456789012';
+        $this->nota(['valor' => 1234.5, 'data_competencia' => '2026-11-03', 'tomador_nome' => 'Manutenção Ltda', 'numero_nfse' => '7', 'chave_acesso' => $chave]);
         $this->nota(['valor' => 10, 'data_competencia' => '2026-10-03', 'tomador_nome' => 'Cliente Outubro', 'numero_nfse' => '8', 'chave_acesso' => 'C8']);
 
-        $r = $this->actingAs($this->user)->get(route('relatorios.csv', ['mes' => '2026-11']));
-        $r->assertOk()->assertDownload('notas-emitidas-2026-11.csv');
-        $csv = $r->streamedContent();
+        $r = $this->actingAs($this->user)->get(route('relatorios.planilha', ['mes' => '2026-11']));
+        $r->assertOk()->assertDownload('notas-emitidas-2026-11.xlsx');
+        $aba = \PhpOffice\PhpSpreadsheet\IOFactory::load($r->baseResponse->getFile()->getPathname())->getActiveSheet();
 
-        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('Competência;"NFS-e nº";', $csv);
-        $this->assertStringContainsString('03/11/2026;7;', $csv);
-        $this->assertStringContainsString('1234,50', $csv);
-        $this->assertStringNotContainsString('Cliente Outubro', $csv);
+        $this->assertSame('Competência', $aba->getCell('A1')->getValue());
+        $this->assertSame('Manutenção Ltda', $aba->getCell('D2')->getValue());
+        $this->assertSame(1234.5, (float) $aba->getCell('F2')->getValue());
+        $this->assertSame('"R$" #,##0.00', $aba->getStyle('F2')->getNumberFormat()->getFormatCode());
+        $this->assertSame('dd/mm/yyyy', $aba->getStyle('A2')->getNumberFormat()->getFormatCode());
+        $this->assertSame('03/11/2026', $aba->getCell('A2')->getFormattedValue());
+        $this->assertSame($chave, $aba->getCell('J2')->getValue(), 'a chave de 50 dígitos fica como texto');
+        $this->assertNull($aba->getCell('D3')->getValue(), 'nota de outro mês fica de fora');
+    }
+
+    public function test_link_antigo_do_csv_leva_para_a_planilha(): void
+    {
+        $this->actingAs($this->user)->get(route('relatorios.csv', ['mes' => '2026-11']))->assertRedirect(route('relatorios.planilha', ['mes' => '2026-11']));
     }
 
     public function test_mes_invalido_cai_no_mes_atual(): void

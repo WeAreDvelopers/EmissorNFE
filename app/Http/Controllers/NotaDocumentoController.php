@@ -22,7 +22,8 @@ class NotaDocumentoController extends Controller
     public function xml(NotaFiscal $nota, Danfse $danfse)
     {
         $this->authorize('consultar');
-        $this->emitida($nota);
+        // O XML da NFS-e continua disponível depois de cancelada ou substituída
+        abort_unless(in_array($nota->status, [StatusNota::Emitida, StatusNota::Cancelada, StatusNota::Substituida], true) && $nota->xml_nfse, 404, 'Esta nota não tem XML para baixar.');
 
         return response($nota->xml_nfse, 200, [
             'Content-Type'        => 'application/xml; charset=UTF-8',

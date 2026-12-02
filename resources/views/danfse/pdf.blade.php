@@ -26,15 +26,16 @@
     .aviso { margin-top: 10px; padding: 7px 9px; border: 1px solid #C62828; color: #A61E1E; font-weight: bold; text-align: center; font-size: 9px; }
     .rodape { margin-top: 10px; font-size: 7px; color: #4D5A52; text-align: center; }
     .espaco { height: 7px; }
+    .emitida-por { margin-top: 4px; font-size: 7.5px; color: #4D5A52; text-align: right; }
 </style>
 </head>
 <body>
 
 <table class="caixa topo">
     <tr>
-        <td style="width: 24%;"><div class="forte" style="font-size: 16px; color: #0B6B4D;">NFS-e</div><div class="sub">Nota Fiscal de Serviço eletrônica</div></td>
+        <td style="width: 24%; vertical-align: middle;">@if ($logoNfse)<img src="{{ $logoNfse }}" alt="NFS-e - Nota Fiscal de Serviço Eletrônica" style="width: 140px; height: auto;">@else<div class="forte" style="font-size: 16px; color: #0B6B4D;">NFS-e</div><div class="sub">Nota Fiscal de Serviço eletrônica</div>@endif</td>
         <td class="titulo">DANFSe v2.0<br><span style="font-size: 10px; font-weight: normal;">Documento Auxiliar da NFS-e</span></td>
-        <td style="width: 24%; text-align: right;" class="sub">Município: <b>{{ $d['municipio_emissor'] ?? '-' }}</b><br>Ambiente gerador: {{ $d['ambiente'] }}<br>Tipo de ambiente: {{ $d['ambiente'] === 1 ? 'Produção' : 'Homologação' }}</td>
+        <td style="width: 24%; text-align: right;" class="sub">@if ($logoEmitente)<img src="{{ $logoEmitente }}" alt="Logotipo do prestador" style="max-width: 120px; max-height: 38px; width: auto; height: auto; margin-bottom: 4px;"><br>@endif Município: <b>{{ $d['municipio_emissor'] ?? '-' }}</b><br>Ambiente gerador: {{ $d['ambiente'] }}<br>Tipo de ambiente: {{ $d['ambiente'] === 1 ? 'Produção' : 'Homologação' }}</td>
     </tr>
 </table>
 
@@ -144,6 +145,7 @@
 @endif
 
 <div class="rodape">DANFSe gerado a partir do XML da NFS-e autorizada · Chave de acesso {{ $d['chave'] }}</div>
+<div class="emitida-por">NFS-e emitida por nfe.fiply.com.br</div>
 
 </body>
 </html>

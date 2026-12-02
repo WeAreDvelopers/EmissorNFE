@@ -1,17 +1,18 @@
-<x-app-layout titulo="Tomadores (Clientes)">
+<x-app-layout titulo="Clientes">
     @php $f = fn ($n) => number_format($n, 0, ',', '.'); @endphp
 
     <div class="max-w-[1160px] mx-auto px-4 sm:px-8 py-8 space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <h1 class="text-3xl font-semibold">Tomadores (Clientes)</h1>
+                <h1 class="text-3xl font-semibold">Clientes</h1>
                 <p class="mt-1 text-[15px] text-ink-700">Quem recebe as notas de <b>{{ app(\App\Support\Tenancy\EmitenteAtual::class)->emitente()?->razao_social ?? 'sua empresa' }}</b>. Cadastre vários de uma vez por planilha, ou deixe o cadastro ser atualizado quando você importa notas com a coluna “Atualizar” marcada.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2" x-data>
-                <a href="{{ route('tomadores.modelo') }}" class="btn" title="Baixar a planilha modelo (.xlsx) para cadastrar tomadores">Baixar planilha modelo</a>
+ <a href="{{ route('tomadores.csv', request()->query()) }}" class="btn" title="Baixar a lista de clientes{{ filled($busca) || $soPendentes || $tipo !== '' ? ' (só os do filtro atual)' : '' }} em planilha CSV, que abre no Excel com os acentos corretos">Baixar Planilha (CSV)</a>
+                <a href="{{ route('tomadores.modelo') }}" class="btn" title="Baixar a planilha modelo (.xlsx) para cadastrar clientes">Baixar planilha modelo</a>
                 @can('emitir')
-                    <a href="{{ route('tomadores.importar.tela') }}" class="btn" title="Enviar a planilha preenchida para cadastrar ou atualizar tomadores">Importar tomadores</a>
-                    <a href="{{ route('tomadores.criar') }}" class="btn btn-primary" title="Cadastrar um tomador preenchendo a tela">+ Novo tomador</a>
+                    <a href="{{ route('tomadores.importar.tela') }}" class="btn" title="Enviar a planilha preenchida para cadastrar ou atualizar clientes">Importar clientes</a>
+                    <a href="{{ route('tomadores.criar') }}" class="btn btn-primary" title="Cadastrar um cliente preenchendo a tela">+ Novo cliente</a>
                 @endcan
             </div>
         </div>
@@ -105,7 +106,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr class="tabela-linha"><td colspan="5" class="px-5 py-10 text-center text-ink-700">Nenhum tomador ainda. Cadastre em “+ Novo tomador” ou deixe que apareçam depois da primeira importação confirmada.</td></tr>
+                    <tr class="tabela-linha"><td colspan="5" class="px-5 py-10 text-center text-ink-700">Nenhum cliente ainda. Cadastre em “+ Novo cliente” ou deixe que apareçam depois da primeira importação confirmada.</td></tr>
                 @endforelse
                 </tbody>
             </table>

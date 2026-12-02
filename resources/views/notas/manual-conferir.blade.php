@@ -22,6 +22,14 @@
                 <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"><b>Modo teste.</b> A nota emitida aqui não tem valor fiscal.</div>
             @endif
 
+            @if ($substituida)
+                <div class="rounded-xl bg-info-100 border border-info-500/40 px-4 py-3 text-sm text-ink-900 space-y-1">
+                    <div class="font-semibold text-info-800">Substituição da NFS-e nº {{ $substituida->numero_nfse }}</div>
+                    <div>Motivo: {{ \App\Http\Controllers\NotaSubstituicaoController::MOTIVOS[$campos['sub_motivo'] ?? ''] ?? '—' }}@if (filled($campos['sub_texto'] ?? null)) · {{ $campos['sub_texto'] }}@endif</div>
+                    <div>Ao emitir, a nota atual passa a "substituída" e esta fica no lugar dela.</div>
+                </div>
+            @endif
+
             @if ($parecida)
                 <div role="alert" class="rounded-xl bg-amber-50 border border-amber-300 px-4 py-3 text-sm text-amber-900 space-y-2">
                     <div><b>Atenção:</b> já existe uma nota parecida (mesmo cliente, valor e data): nota #{{ $parecida->id }}, {{ $parecida->status->label() }}@if ($parecida->numero_nfse) · NFS-e nº {{ $parecida->numero_nfse }}@endif.</div>

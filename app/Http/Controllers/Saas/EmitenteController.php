@@ -97,7 +97,7 @@ class EmitenteController extends Controller
         return back()->with('ok', 'Numeração ajustada. A próxima DPS será a nº '.number_format((int) $dados['proximo'], 0, ',', '.').'.');
     }
 
-    /** Escolhe a empresa que o usuário vai administrar (menu lateral). Notas, importações e tomadores passam a ser só dela. */
+    /** Escolhe a empresa que o usuário vai administrar (menu lateral). Notas, importações e clientes passam a ser só dela. */
     public function administrar(Request $request, Emitente $emitente)
     {
         abort_unless($emitente->ativo, 404);
@@ -323,6 +323,10 @@ class EmitenteController extends Controller
             $antes['retencao_issqn'] = (int) ($emitente->retencao_issqn ?: 1);
         }
 
+        // Lista de códigos complementares municipais (cTribMun) antes da edição, para registrar só o que entrou ou saiu
+        $rotuloCodigo = fn ($c) => trim($c['codigo'].(filled($c['descricao'] ?? null) ? ' — '.$c['descricao'] : '').(filled($c['codigo_servico'] ?? null) ? ' (serviço '.$c['codigo_servico'].')' : ''));
+        $codigosAntes = $novo ? collect() : CodigoMunicipal::where('emitente_id', $emitente->id)->orderBy('codigo')->get()->toBase()->map(fn ($c) => $rotuloCodigo($c->only(['codigo', 'descricao', 'codigo_servico'])));
+
         DB::transaction(function () use ($emitente, $dados, $pfx, $cert, $codigos) {
             $emitente->fill(collect($dados)->except(['certificado', 'certificado_senha', 'logo', 'remover_logo', 'codigos'])->all());
             $emitente->save();
@@ -345,9 +349,15 @@ class EmitenteController extends Controller
         foreach ($campos as $campo) {
             $de = $antes[$campo] ?? null;
             $para = $emitente->{$campo};
-            if (json_encode($de) !== json_encode($para) && ! (blank($de) && blank($para))) {
+            if (! self::mesmoValor($de, $para)) {   // só entra o que de fato mudou ("6" e 6, ou 6.00 e 6, são o mesmo valor)
                 $mudancas[$campo] = ['de' => $de, 'para' => $para];
             }
+        }
+        $codigosDepois = $codigos->sortBy('codigo')->map($rotuloCodigo)->values();
+        $saiu = $codigosAntes->diff($codigosDepois)->values();
+        $entrou = $codigosDepois->diff($codigosAntes)->values();
+        if (! $novo && ($saiu->isNotEmpty() || $entrou->isNotEmpty())) {
+            $mudancas['codigos_municipais'] = ['de' => $saiu->isEmpty() ? null : $saiu->implode('; '), 'para' => $entrou->isEmpty() ? 'removido' : $entrou->implode('; ')];
         }
         if ($pfx) {
             $mudancas['certificado'] = ['de' => $novo ? null : 'anterior', 'para' => 'novo (válido até '.$cert->validoAte()?->format('d/m/Y').')'];
@@ -376,5 +386,26 @@ class EmitenteController extends Controller
         }
 
         return $resposta;
+    }
+
+    /** Dois valores do cadastro são iguais? Ignora tipo (texto x número), zeros decimais e vazio x nulo. */
+    private static function mesmoValor(mixed $a, mixed $b): bool
+    {
+        if (blank($a) && blank($b)) {
+            return true;
+        }
+        if (is_array($a) || is_array($b)) {
+            $n = fn ($x) => json_encode(array_map(fn ($v) => is_numeric($v) ? (float) $v : $v, (array) $x));
+
+            return $n($a) === $n($b);
+        }
+        if (is_bool($a) || is_bool($b)) {
+            return (bool) $a === (bool) $b;
+        }
+        if (is_numeric($a) && is_numeric($b)) {
+            return (float) $a === (float) $b;
+        }
+
+        return trim((string) $a) === trim((string) $b);
     }
 }

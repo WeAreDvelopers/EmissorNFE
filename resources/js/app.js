@@ -209,9 +209,12 @@ Alpine.data('validaDocumento', () => ({
 Alpine.data('enderecoCep', (url) => ({
     estado: '',   // '' | buscando | ok | erro
     ctl: null,
+    cepOk: false, // o resto do endereço só é liberado com o CEP completo (8 números)
+    init() { this.$nextTick(() => { this.cepOk = (this.campo('cep')?.value || '').replace(/\D/g, '').length === 8; }); },
     campo(nome) { return this.$root.querySelector(`[name="${nome}"]`); },
     async buscar(valor) {
         const cep = (valor || '').replace(/\D/g, '');
+        this.cepOk = cep.length === 8;
         if (cep.length !== 8) { this.estado = ''; return; }
         this.estado = 'buscando';
         try {

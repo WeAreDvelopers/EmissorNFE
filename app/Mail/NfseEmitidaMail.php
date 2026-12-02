@@ -13,7 +13,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Envia ao cliente (tomador) a NFS-e emitida: DANFSE em PDF e o XML anexos.
+ * Envia ao cliente a NFS-e emitida: DANFSE em PDF e o XML anexos.
  *
  * Vai para a fila guardando só os ids: o worker não tem "conta ativa", então a nota é carregada
  * dentro do contexto da conta (o isolamento por conta continua valendo).

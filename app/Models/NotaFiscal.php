@@ -21,6 +21,7 @@ class NotaFiscal extends Model
         'codigo_servico', 'codigo_nbs', 'descricao', 'parametros_dps', 'valor', 'data_competencia',
         'chave_acesso', 'numero_nfse', 'xml_dps', 'xml_nfse', 'erros',
         'tentativas', 'emitida_em', 'conciliada_em',
+        'substitui_nota_id', 'substituida_por_id', 'chave_substituida', 'substituicao_motivo', 'substituicao_texto',
     ];
 
     protected $casts = [
@@ -86,6 +87,18 @@ class NotaFiscal extends Model
     public function scopeComDuplicidadePendente($q)
     {
         return $q->whereNotNull('duplicidade_de_id')->where('duplicidade_aprovada', false)->where('status', StatusNota::Rascunho);
+    }
+
+    /** A nota que esta substitui (quando é uma NFS-e substituta). */
+    public function substitui(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'substitui_nota_id');
+    }
+
+    /** A nota que substituiu esta (quando esta está "substituída"). */
+    public function substituidaPor(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'substituida_por_id');
     }
 
     public function tomador(): BelongsTo

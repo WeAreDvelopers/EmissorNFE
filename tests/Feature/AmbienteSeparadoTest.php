@@ -94,9 +94,10 @@ class AmbienteSeparadoTest extends TestCase
     {
         $this->actingAs($this->dono)->get(route('inicio'))->assertViewHas('painel', fn ($p) => $p['atual']['emitidas'] === 1 && $p['atual']['valor'] === 250.0);
 
-        $csv = $this->actingAs($this->dono)->get(route('relatorios.csv'))->streamedContent();
-        $this->assertStringContainsString('Cliente Real', $csv);
-        $this->assertStringNotContainsString('Cliente Teste', $csv);
+        $r = $this->actingAs($this->dono)->get(route('relatorios.planilha'))->assertOk();
+        $texto = json_encode(\PhpOffice\PhpSpreadsheet\IOFactory::load($r->baseResponse->getFile()->getPathname())->getActiveSheet()->toArray(), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('Cliente Real', $texto);
+        $this->assertStringNotContainsString('Cliente Teste', $texto);
 
         $this->trocarPara(2);
         $this->actingAs($this->dono)->get(route('inicio'))->assertViewHas('painel', fn ($p) => $p['atual']['emitidas'] === 1 && $p['atual']['valor'] === 100.0);

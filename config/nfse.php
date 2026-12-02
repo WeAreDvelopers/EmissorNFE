@@ -38,4 +38,9 @@ return [
     'limite_linhas_importacao' => (int) env('NFSE_LIMITE_LINHAS_IMPORTACAO', 1000),
 
     'limite_por_minuto' => (int) env('NFSE_LIMITE_MINUTO', 60),
+
+    // Monitor do Emissor Nacional: empresa cujo certificado faz a sondagem em cada ambiente (vazio = a primeira ativa com certificado)
+    'monitor' => [
+        'emitente' => [1 => env('NFSE_MONITOR_EMITENTE_1'), 2 => env('NFSE_MONITOR_EMITENTE_2')],
+    ],
 ];

@@ -135,7 +135,7 @@ class ClientesPlanilhaTest extends TestCase
     {
         $this->emitenteDaConta();
         $this->actingAs($this->user)->get(route('tomadores.importar.tela'))->assertOk()
-            ->assertSee('Importar tomadores')->assertSee('Modelo da planilha')->assertSee('Linha 1')->assertSee('Como preencher')
+            ->assertSee('Importar clientes')->assertSee('Modelo da planilha')->assertSee('Linha 1')->assertSee('Como preencher')
             ->assertSee('BR Controle Servicos de Gestao de Dados Ltda')->assertSee(route('tomadores.importar'), false);
         $this->get(route('tomadores.index'))->assertSee(route('tomadores.importar.tela'), false);
     }
@@ -231,7 +231,7 @@ class ClientesPlanilhaTest extends TestCase
     public function test_tela_de_clientes_mostra_baixar_modelo_e_importar(): void
     {
         $this->actingAs($this->user)->get(route('tomadores.index'))->assertOk()
-            ->assertSee('Baixar planilha modelo')->assertSee('Importar tomadores')->assertSee(route('tomadores.modelo'), false);
+            ->assertSee('Baixar planilha modelo')->assertSee('Importar clientes')->assertSee(route('tomadores.modelo'), false);
     }
 
     public function test_cria_clientes_novos_completos_com_codigo_ibge_e_historico(): void

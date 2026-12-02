@@ -28,7 +28,7 @@ class NotaManualController extends Controller
     /** Campos que viajam do formulário para a conferência e de volta. */
     private const CAMPOS_FORM = [
         'emitente_id', 'sem_tomador', 'tomador_documento', 'tomador_nome', 'tomador_nome_fantasia', 'tomador_email',
-        'usar_padrao', 'codigo_servico', 'descricao', 'codigo_nbs', 'valor', 'data_competencia', 'cod_trib_mun', 'dps_serie', 'dps_numero', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'municipio', 'uf', 'avancado', 'ajustes',
+        'usar_padrao', 'codigo_servico', 'descricao', 'codigo_nbs', 'valor', 'data_competencia', 'cod_trib_mun', 'dps_serie', 'dps_numero', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'municipio', 'uf', 'avancado', 'ajustes', 'substitui_nota_id', 'sub_motivo', 'sub_texto',
     ];
 
     public function criar()
@@ -73,12 +73,16 @@ class NotaManualController extends Controller
         if ($validadorEndereco) {
             $erros->merge($validadorEndereco->errors()->toArray());
         }
+        [$substituida, $validadorSubst] = $this->substituicao($request, $emitente);
+        if ($validadorSubst) {
+            $erros->merge($validadorSubst->errors()->toArray());
+        }
         if ($erros->isNotEmpty()) {
             return redirect()->route('notas.manual')->withInput($request->only(self::CAMPOS_FORM))->withErrors($erros);
         }
 
         $parecida = null;
-        if (! $dados['sem_tomador']) {
+        if (! $dados['sem_tomador'] && ! $substituida) {   // a substituta repete a original de propósito
             $parecida = NotaFiscal::where('emitente_id', $emitente->id)
                 ->where('tomador_documento', $dados['tomador_documento'])
                 ->where('valor', $dados['valor'])
@@ -101,6 +105,7 @@ class NotaManualController extends Controller
             'ajustes'    => $linhasAjuste,
             'dps'        => $dpsNumero ? ['serie' => $dpsSerie, 'numero' => $dpsNumero] : null,
             'endereco'   => $endereco,
+            'substituida' => $substituida,
         ]);
     }
 
@@ -173,13 +178,17 @@ class NotaManualController extends Controller
         if ($validadorEndereco) {
             $erros->merge($validadorEndereco->errors()->toArray());
         }
+        [$substituida, $validadorSubst] = $this->substituicao($request, $emitente);
+        if ($validadorSubst) {
+            $erros->merge($validadorSubst->errors()->toArray());
+        }
         if ($erros->isNotEmpty()) {
             return $volta()->withErrors($erros);
         }
 
         $nota = null;
         try {
-            DB::transaction(function () use (&$nota, $dados, $emitente, $detector, $request, $parametros, $dpsSerie, $dpsNumero, $endereco) {
+            DB::transaction(function () use (&$nota, $dados, $emitente, $detector, $request, $parametros, $dpsSerie, $dpsNumero, $endereco, $substituida) {
                 $tomadorId = $dados['sem_tomador'] ? null : $this->cliente($dados, $endereco ?? [], $request->input('tomador_nome_fantasia'))->id;
 
                 $nota = NotaFiscal::create([
@@ -190,6 +199,10 @@ class NotaManualController extends Controller
                     'origem'      => 'web',
                     'serie_dps'   => $dpsSerie ?? $emitente->serie_dps,
                     'parametros_dps' => $parametros ?: null,
+                    'substitui_nota_id' => $substituida?->id,
+                    'chave_substituida' => $substituida?->chave_acesso,
+                    'substituicao_motivo' => $substituida ? $request->input('sub_motivo') : null,
+                    'substituicao_texto' => $substituida ? (trim((string) $request->input('sub_texto')) ?: null) : null,
                     'status'      => StatusNota::Rascunho,
                 ]);
 
@@ -198,7 +211,7 @@ class NotaManualController extends Controller
                 }
 
                 // Parecida com uma nota já emitida ou na fila: só segue se a pessoa confirmou que é outra cobrança.
-                if ($detector->marcar($nota) && ! $request->boolean('confirmar_duplicidade')) {
+                if (! $substituida && $detector->marcar($nota) && ! $request->boolean('confirmar_duplicidade')) {
                     $parecida = $nota->duplicadaDe;
                     throw new \DomainException("Já existe uma nota parecida (mesmo cliente, valor e data): nota #{$parecida->id}, {$parecida->status->label()}.");
                 }
@@ -210,7 +223,7 @@ class NotaManualController extends Controller
             return $volta()->with('duplicidade', $e->getMessage());
         }
 
-        Auditoria::registrar('nota_manual', "Nota manual #{$nota->id} para {$nota->tomador_rotulo}.", ['nota' => $nota->id, 'valor' => (string) $nota->valor]);
+        Auditoria::registrar('nota_manual', $substituida ? "Nota #{$nota->id} emitida para substituir a NFS-e nº {$substituida->numero_nfse}." : "Nota manual #{$nota->id} para {$nota->tomador_rotulo}.", ['nota' => $nota->id, 'valor' => (string) $nota->valor] + ($substituida ? ['substitui' => $substituida->id] : []));
         $envio->enviarNota($nota);
 
         $msg = $nota->fresh()->status === StatusNota::AguardandoCredito
@@ -674,6 +687,39 @@ class NotaManualController extends Controller
         }
 
         return [$parametros, $linhas, null];
+    }
+
+    /**
+     * Substituição de NFS-e (vem de "Substituir" no menu da nota): confere a original, o motivo e o texto.
+     *
+     * @return array{0: ?NotaFiscal, 1: ?\Illuminate\Contracts\Validation\Validator} [nota original, validador com erros]
+     */
+    private function substituicao(Request $request, Emitente $e): array
+    {
+        if (! filled($request->input('substitui_nota_id'))) {
+            return [null, null];
+        }
+
+        $original = NotaFiscal::where('emitente_id', $e->id)->find($request->input('substitui_nota_id'));
+        $v = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'sub_motivo' => ['required', 'in:'.implode(',', array_keys(NotaSubstituicaoController::MOTIVOS))],
+            'sub_texto'  => [\Illuminate\Validation\Rule::requiredIf($request->input('sub_motivo') === '99'), 'nullable', 'string', 'min:15', 'max:255'],
+        ], [
+            'sub_motivo.required' => 'Escolha o motivo da substituição.',
+            'sub_motivo.in'       => 'Escolha o motivo da substituição.',
+            'sub_texto.required'  => 'Descreva o motivo da substituição (motivo "Outros").',
+            'sub_texto.min'       => 'Explique o motivo com pelo menos 15 caracteres.',
+            'sub_texto.max'       => 'O motivo passou de 255 caracteres.',
+        ]);
+        $v->after(function ($v) use ($original) {
+            if (! $original || $original->status !== StatusNota::Emitida || ! $original->chave_acesso) {
+                $v->errors()->add('substitui_nota_id', 'A NFS-e a ser substituída não está mais emitida.');
+            } elseif ($original->sem_tomador) {
+                $v->errors()->add('substitui_nota_id', 'Uma NFS-e sem destinatário informado não pode ser substituída (E0056).');
+            }
+        });
+
+        return [$original, $v->fails() ? $v : null];
     }
 
     private function normalizar(Request $request, Emitente $emitente): array

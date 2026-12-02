@@ -1,8 +1,8 @@
-<x-app-layout titulo="Novo tomador">
+<x-app-layout titulo="Novo cliente">
     <div class="max-w-[820px] mx-auto px-4 sm:px-8 py-8 space-y-6">
         <div class="space-y-2">
-            <a href="{{ route('tomadores.index') }}" class="link text-sm">← Tomadores (Clientes)</a>
-            <h1 class="text-3xl font-semibold">Novo tomador</h1>
+            <a href="{{ route('tomadores.index') }}" class="link text-sm">← Clientes</a>
+            <h1 class="text-3xl font-semibold">Novo cliente</h1>
             <p class="text-[15px] text-ink-700">Informe o CPF/CNPJ, o nome e o endereço completo (comece pelo CEP). Só o complemento, o nome fantasia, os e-mails e as observações são opcionais.</p>
         </div>
 
