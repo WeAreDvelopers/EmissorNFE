@@ -30,6 +30,7 @@
         'nova'     => 'M12 5v14M5 12h14',
         'raio'     => 'M13 2L4 14h7l-1 8 9-12h-7l1-8z',
         'notas'    => 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
+        'pulso'    => 'M3 12h4l3-8 4 16 3-8h4',
     ];
 
     if ($noMaster) {
@@ -45,6 +46,7 @@
                 ['notas.manual', 'Nota Rápida', 'emitir', 'notas.manual*', 'raio'],
                 ['notas.index', 'Notas', 'consultar', 'notas.index|importacoes.*', 'notas'],
                 ['tomadores.index', 'Clientes', 'consultar', 'tomadores.*', 'clientes'],
+                ['status.nacional', 'Status do Emissor', 'consultar', 'status.nacional', 'pulso'],
             ],
             'Conta' => [
                 ['creditos.index', 'Créditos', 'consultar', 'creditos.*', 'creditos'],

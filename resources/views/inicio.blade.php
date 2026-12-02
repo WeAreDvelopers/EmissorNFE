@@ -49,8 +49,6 @@
         @endif
         </div>
 
-        <x-status-nacional />
-
         @php $semCreditos = app(\App\Support\Tenancy\EmitenteAtual::class)->semCobranca(); @endphp
         @php
             $a = $painel['atual']; $b = $painel['anterior'];

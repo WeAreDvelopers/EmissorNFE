@@ -8,7 +8,7 @@
     @if (in_array($e, ['instavel', 'fora'], true))
         <div role="status" class="rounded-xl border px-4 py-3 text-sm {{ $cor[0] }} {{ $cor[1] }}">
             <b>Emissor Nacional {{ mb_strtolower($s['titulo']) }}.</b> {{ $s['detalhe'] }}
-            <a href="{{ route('inicio') }}#situacao-nacional" class="underline ms-1">Ver situação</a>
+            <a href="{{ route('status.nacional') }}" class="underline ms-1">Ver situação</a>
         </div>
     @endif
 @else

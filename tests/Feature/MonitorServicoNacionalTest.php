@@ -41,7 +41,8 @@ class MonitorServicoNacionalTest extends TestCase
     public function test_sem_sondagem_aguarda_a_primeira_verificacao(): void
     {
         $this->assertSame('sem_dados', app(MonitorServicoNacional::class)->situacao(2)['estado']);
-        $this->actingAs($this->user)->get(route('inicio'))->assertOk()->assertSee('Situação do Emissor Nacional')->assertSee('Aguardando a primeira verificação');
+        $this->actingAs($this->user)->get(route('status.nacional'))->assertOk()->assertSee('Situação do Emissor Nacional')->assertSee('Aguardando a primeira verificação');
+        $this->actingAs($this->user)->get(route('inicio'))->assertOk()->assertDontSee('Situação do Emissor Nacional');
     }
 
     public function test_respondendo_rapido_esta_operando_e_o_historico_tem_48_blocos(): void
@@ -52,7 +53,7 @@ class MonitorServicoNacionalTest extends TestCase
 
         $this->assertSame('operando', $s['estado']);
         $this->assertCount(48, $s['historico']);
-        $this->actingAs($this->user)->get(route('inicio'))->assertSee('Operando normalmente')->assertSee('320 ms');
+        $this->actingAs($this->user)->get(route('status.nacional'))->assertSee('Operando normalmente')->assertSee('320 ms')->assertSee('SEFIN (emissão)');
         $this->actingAs($this->user)->get(route('notas.manual'))->assertDontSee('Emissor Nacional instável');
     }
 
