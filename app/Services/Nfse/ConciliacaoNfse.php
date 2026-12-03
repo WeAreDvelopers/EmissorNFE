@@ -16,6 +16,7 @@ class ConciliacaoNfse
     public const SEM_ENVIO = 'sem_envio';
     public const AUTORIZADA = 'autorizada';
     public const NAO_ENCONTRADA = 'nao_encontrada';
+    public const DPS_EM_USO = 'dps_em_uso';   // a SEFIN devolveu a NFS-e de outra nota: o número da DPS já tinha sido usado
 
     public function __construct(private FinalizadorNota $finalizador) {}
 
@@ -39,9 +40,7 @@ class ConciliacaoNfse
             return self::NAO_ENCONTRADA;
         }
 
-        $this->finalizador->emitida($nota, $retorno, cobrarSeNecessario: true);
-
-        return self::AUTORIZADA;
+        return $this->finalizador->emitida($nota, $retorno, cobrarSeNecessario: true) ? self::AUTORIZADA : self::DPS_EM_USO;
     }
 
     protected function cliente(Emitente $emitente): SefinNacionalClient

@@ -39,6 +39,20 @@ class DpsXsdTest extends TestCase
         $this->assertSame([], (new ValidadorXsd)->erros($xml));
     }
 
+    public function test_dps_da_restrita_leva_inddest_logo_apos_o_tomador(): void
+    {
+        // Pacote 24/11/2026: sem indDest a SEFIN devolve E1235 ("invalid child element 'serv' ... expected 'indDest'")
+        $xml = (new DpsBuilder)->montar($this->nota());
+        $this->assertMatchesRegularExpression('#</toma><indDest>0</indDest><serv>#', $xml);
+
+        $semTomador = (new DpsBuilder)->montar($this->nota(['sem_tomador' => true]));
+        $this->assertMatchesRegularExpression('#</prest><indDest>0</indDest><serv>#', $semTomador);
+        $this->assertSame([], (new ValidadorXsd)->erros($semTomador));
+
+        // Produção (leiaute anterior) não conhece indDest em infDPS
+        $this->assertStringNotContainsString('indDest', (new DpsBuilder)->montar($this->nota([], ['ambiente' => 1])));
+    }
+
     public function test_dps_de_producao_segue_o_leiaute_anterior_e_passa_no_xsd(): void
     {
         // E1235 em produção: a SEFIN de produção não aceita finNFSe em infDPS (leiaute 20261020 só na restrita)

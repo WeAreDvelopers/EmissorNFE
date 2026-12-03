@@ -130,6 +130,12 @@ class DpsBuilder
             }
         }
 
+        // Pacote de 24/11/2026 (produção restrita desde 25/11): indDest saiu do grupo IBSCBS e é obrigatório em toda DPS,
+        // logo após toma. 0 = o destinatário é o próprio tomador (sem o grupo dest). Sem ele: E1235 "expected 'indDest'".
+        if (self::leiauteNovo((int) $nota->emitente->ambiente)) {
+            $this->el($doc, $inf, 'indDest', '0');
+        }
+
         // Serviço
         $serv = $this->el($doc, $inf, 'serv');
         $loc = $this->el($doc, $serv, 'locPrest');

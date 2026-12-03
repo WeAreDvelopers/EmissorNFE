@@ -88,6 +88,35 @@ class ConciliacaoConsultaRelatorioTest extends TestCase
         $this->assertNotNull($nota->emitida_em);
     }
 
+    public function test_chave_devolvida_que_ja_e_de_outra_nota_nao_derruba_e_a_nota_fica_recusada(): void
+    {
+        // Mesmo CNPJ cadastrado de novo: a numeração recomeçou e o id da DPS já era de uma NFS-e antiga (Duplicate entry chave_acesso)
+        $antiga = $this->nota(['numero_dps' => 5, 'chave_acesso' => 'CHAVE-ANTIGA', 'tomador_documento' => '11111111111', 'valor' => 50]);
+        $nota = $this->nota(['status' => StatusNota::Falhou, 'numero_dps' => 6, 'numero_nfse' => null, 'chave_acesso' => null, 'xml_nfse' => null, 'emitida_em' => null]);
+
+        $r = $this->conciliacaoCom(['chave_acesso' => 'CHAVE-ANTIGA', 'numero_nfse' => '1'])->conciliar($nota);
+
+        $this->assertSame(ConciliacaoNfse::DPS_EM_USO, $r);
+        $nota->refresh();
+        $this->assertSame(StatusNota::Rejeitada, $nota->status);
+        $this->assertNull($nota->chave_acesso);
+        $this->assertNull($nota->numero_dps);                 // reenvio pega um número novo
+        $this->assertStringContainsString('já foi usado', $nota->erros[0]);
+        $this->assertSame('CHAVE-ANTIGA', $antiga->fresh()->chave_acesso);
+    }
+
+    public function test_copia_importada_do_adn_da_lugar_a_nota_que_a_sefin_autorizou(): void
+    {
+        $copia = $this->nota(['origem' => 'portal', 'numero_dps' => null, 'chave_acesso' => 'CHAVE-MESMA']);
+        $nota = $this->nota(['status' => StatusNota::Falhou, 'numero_dps' => 6, 'numero_nfse' => null, 'chave_acesso' => null, 'xml_nfse' => null, 'emitida_em' => null]);
+
+        $r = $this->conciliacaoCom(['chave_acesso' => 'CHAVE-MESMA', 'numero_nfse' => '9', 'xml_nfse' => '<NFSe/>'])->conciliar($nota);
+
+        $this->assertSame(ConciliacaoNfse::AUTORIZADA, $r);
+        $this->assertSame('CHAVE-MESMA', $nota->fresh()->chave_acesso);
+        $this->assertNull(NotaFiscal::semIsolamento()->find($copia->id));
+    }
+
     public function test_sefin_sem_a_nota_nao_muda_nada_e_registra_a_consulta(): void
     {
         $nota = $this->nota(['status' => StatusNota::Falhou, 'numero_dps' => 5, 'numero_nfse' => null, 'chave_acesso' => null]);

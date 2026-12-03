@@ -104,6 +104,9 @@ class SefinNacionalClient
     /** Verifica se uma DPS já virou NFS-e (usado antes de reenviar após timeout). */
     public function consultarPorDps(string $idDps): ?array
     {
+        // A consulta quer só os 42 números (sem o "DPS" do atributo Id). A restrita (SefinNacional 1.6.0, dez/2026)
+        // responde 400 E2400 "Identificador mal formado" com o prefixo, e a nota ficava presa em reenvios; a produção aceita os dois.
+        $idDps = preg_replace('/^DPS/', '', $idDps);
         $resposta = $this->http()->get("/dps/{$idDps}");
 
         if ($resposta->notFound()) {

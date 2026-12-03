@@ -22,7 +22,7 @@ class SefinErrosTest extends TestCase
     {
         $xml = '<NFSe><infNFSe><nNFSe>42</nNFSe></infNFSe></NFSe>';
         Http::fake([
-            '*/dps/DPS123' => Http::response(['chaveAcesso' => 'CHAVE1'], 200),
+            '*/dps/123' => Http::response(['chaveAcesso' => 'CHAVE1'], 200),
             '*/nfse/CHAVE1' => Http::response(['chaveAcesso' => 'CHAVE1', 'nfseXmlGZipB64' => base64_encode(gzencode($xml))], 200),
         ]);
 
@@ -35,7 +35,7 @@ class SefinErrosTest extends TestCase
 
     public function test_dps_inexistente_na_sefin_devolve_null_e_nao_busca_nfse(): void
     {
-        Http::fake(['*/dps/DPS999' => Http::response([], 404)]);
+        Http::fake(['*/dps/999' => Http::response([], 404)]);
 
         $this->assertNull($this->cliente()->consultarPorDps('DPS999'));
         Http::assertSentCount(1);
@@ -44,7 +44,7 @@ class SefinErrosTest extends TestCase
     public function test_consulta_sem_o_xml_ainda_devolve_a_chave(): void
     {
         Http::fake([
-            '*/dps/DPS123' => Http::response(['chaveAcesso' => 'CHAVE1'], 200),
+            '*/dps/123' => Http::response(['chaveAcesso' => 'CHAVE1'], 200),
             '*/nfse/CHAVE1' => Http::response([], 500),
         ]);
 

@@ -104,6 +104,7 @@ class NotaConsultaController extends Controller
             ConciliacaoNfse::AUTORIZADA => 'A SEFIN já tinha autorizado esta nota. Ela foi marcada como emitida.',
             ConciliacaoNfse::NAO_ENCONTRADA => 'A SEFIN não tem esta nota. Ela não foi emitida e pode ser reenviada com segurança.',
             ConciliacaoNfse::SEM_ENVIO => 'Esta nota nunca chegou a ser enviada à SEFIN.',
+            ConciliacaoNfse::DPS_EM_USO => 'O número desta DPS já tinha sido usado em outra NFS-e. Esta nota não foi emitida: veja o motivo e reenvie.',
             default => 'Esta nota já está emitida.',
         };
 
