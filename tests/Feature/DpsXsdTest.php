@@ -39,6 +39,24 @@ class DpsXsdTest extends TestCase
         $this->assertSame([], (new ValidadorXsd)->erros($xml));
     }
 
+    public function test_dhemi_sai_com_folga_para_o_relogio_da_sefin(): void
+    {
+        // E0008: a SEFIN recusa dhEmi posterior ao relógio dela, mesmo por poucos segundos
+        $this->travelTo('2026-12-14 14:00:00 UTC');
+        $xml = (new DpsBuilder)->montar($this->nota(['data_competencia' => '2026-12-14']));
+
+        $this->assertStringContainsString('<dhEmi>2026-12-14T10:58:00-03:00</dhEmi>', $xml);
+    }
+
+    public function test_folga_do_dhemi_nao_volta_para_antes_da_competencia(): void
+    {
+        // E0015: dCompet não pode ser posterior à data do dhEmi (emissão logo depois da meia-noite)
+        $this->travelTo('2026-12-14 03:00:30 UTC');
+        $xml = (new DpsBuilder)->montar($this->nota(['data_competencia' => '2026-12-14']));
+
+        $this->assertStringContainsString('<dhEmi>2026-12-14T00:00:00-03:00</dhEmi>', $xml);
+    }
+
     public function test_dps_da_restrita_leva_inddest_logo_apos_o_tomador(): void
     {
         // Pacote 24/11/2026: sem indDest a SEFIN devolve E1235 ("invalid child element 'serv' ... expected 'indDest'")

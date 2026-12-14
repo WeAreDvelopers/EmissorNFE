@@ -4,6 +4,7 @@ namespace App\Services\Nfse;
 
 use App\Models\NotaFiscal;
 use App\Support\TabelasDps;
+use Carbon\CarbonInterface;
 use DOMDocument;
 use DOMElement;
 
@@ -78,7 +79,7 @@ class DpsBuilder
         $inf->setAttribute('Id', $this->idDps($nota));
 
         $this->el($doc, $inf, 'tpAmb', (string) $nota->emitente->ambiente);
-        $this->el($doc, $inf, 'dhEmi', now('America/Sao_Paulo')->format('Y-m-d\TH:i:sP'));
+        $this->el($doc, $inf, 'dhEmi', $this->dataHoraEmissao($nota)->format('Y-m-d\TH:i:sP'));
         $this->el($doc, $inf, 'verAplic', config('nfse.versao_app'));
         $this->el($doc, $inf, 'serie', $nota->serie_dps);
         $this->el($doc, $inf, 'nDPS', (string) $nota->numero_dps);
@@ -191,6 +192,20 @@ class DpsBuilder
         // Incluir quando o município/cliente exigir (fase 3).
 
         return $doc->saveXML($doc->documentElement);
+    }
+
+    /**
+     * dhEmi com 2 minutos de folga: a SEFIN recusa (E0008) emissão posterior ao relógio dela, mesmo por segundos.
+     * A folga não pode jogar o dhEmi para o dia anterior à competência (E0015), logo depois da meia-noite.
+     */
+    private function dataHoraEmissao(NotaFiscal $nota): CarbonInterface
+    {
+        $agora = now('America/Sao_Paulo');
+        $emissao = $agora->copy()->subMinutes(2);
+
+        return $emissao->toDateString() < $nota->data_competencia->toDateString()
+            ? $agora->copy()->startOfDay()
+            : $emissao;
     }
 
     /**
