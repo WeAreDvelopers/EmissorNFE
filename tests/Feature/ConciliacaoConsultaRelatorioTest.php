@@ -225,6 +225,17 @@ class ConciliacaoConsultaRelatorioTest extends TestCase
             ->assertSee('Cliente de Novembro')->assertDontSee('Cliente de Outubro')->assertDontSee('Cliente Alheio');
     }
 
+    public function test_consulta_ordena_pelo_numero_da_nfse_como_numero(): void
+    {
+        foreach (['178' => 'Cliente Meio', '1000' => 'Cliente Maior', '99' => 'Cliente Menor'] as $numero => $nome) {
+            $this->nota(['tomador_nome' => $nome, 'numero_nfse' => (string) $numero]);
+        }
+        $this->actingAs($this->user);
+
+        $this->get(route('notas.index', ['ordem' => 'nfse', 'dir' => 'asc']))->assertOk()->assertSeeInOrder(['Cliente Menor', 'Cliente Meio', 'Cliente Maior']);
+        $this->get(route('notas.index', ['ordem' => 'nfse', 'dir' => 'desc']))->assertOk()->assertSeeInOrder(['Cliente Maior', 'Cliente Meio', 'Cliente Menor']);
+    }
+
     // ---------- relatório ----------
 
     public function test_painel_do_inicio_soma_so_o_que_foi_emitido_na_competencia(): void

@@ -56,15 +56,16 @@
                 <span title="Pendentes: notas na fila, aguardando crédito ou com erro">Notas nesse filtro: Emitidas <b class="font-mono text-ink-900">R$ {{ number_format($totalEmitidas, 2, ',', '.') }}</b> | Pendentes <b class="font-mono text-ink-900">R$ {{ number_format($totalPendentes, 2, ',', '.') }}</b></span>
             </div>
             {{-- Cabeçalho com ordenação: clique para ordenar, clique de novo para inverter --}}
-            <div class="hidden sm:grid px-5 sm:px-6 py-2 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_104px_150px_112px] gap-x-4 text-xs uppercase tracking-wide border-y border-linha bg-chao/60">
+            <div class="hidden sm:grid px-5 sm:px-6 py-2 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_104px_150px_80px_112px] gap-x-4 text-xs uppercase tracking-wide border-y border-linha bg-chao/60">
                 <x-ordenavel col="cliente" :ordem="$ordem" :dir="$dir">Cliente</x-ordenavel>
                 <x-ordenavel col="competencia" :ordem="$ordem" :dir="$dir">Competência</x-ordenavel>
                 <x-ordenavel col="valor" :ordem="$ordem" :dir="$dir" class="justify-self-end">Valor</x-ordenavel>
                 <x-ordenavel col="situacao" :ordem="$ordem" :dir="$dir">Situação</x-ordenavel>
                 <x-ordenavel col="nfse" :ordem="$ordem" :dir="$dir" class="justify-self-end">NFS-e nº</x-ordenavel>
+                <span class="sr-only">Ações</span>
             </div>
             @forelse ($notas as $n)
-                <div class="tabela-linha px-5 sm:px-6 py-3.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_104px_150px_112px] gap-x-4 gap-y-1.5 items-center text-sm">
+                <div class="tabela-linha px-5 sm:px-6 py-3.5 grid grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_104px_150px_80px_112px] gap-x-4 gap-y-1.5 items-center text-sm">
                     <div class="min-w-0">
                         <div class="font-medium truncate">{{ $n->tomador_rotulo }}</div>
                         <div class="text-xs text-ink-600 truncate">@if ($n->sem_tomador)Sem dados cadastrais.@else<span class="font-mono">{{ \App\Support\Documento::formatar($n->tomador_documento) }}</span> · {{ $n->emitente?->razao_social }}@endif</div>
@@ -78,11 +79,13 @@
                     <div>
                         @php $dica = $n->status->grupo() === 'atencao' ? \App\Support\ExplicacaoErro::para($n) : null; @endphp
                         <x-selo-situacao :nota="$n" :dica="$dica" />
-                        @if (in_array($n->status, [\App\Enums\StatusNota::Emitida, \App\Enums\StatusNota::Cancelada, \App\Enums\StatusNota::Substituida], true) && $n->numero_nfse)<div class="text-[13px] mt-1">NFS-e nº <b class="font-mono">{{ $n->numero_nfse }}</b></div>@endif
                         @if ($dica)<div class="text-xs text-warn-900 mt-1 leading-snug">{{ \Illuminate\Support\Str::limit($dica['o_que_aconteceu'], 90) }}</div>@endif
                         @if ($n->status === \App\Enums\StatusNota::Substituida)<div class="text-xs text-ink-600 mt-0.5">Substituída @if ($n->substituidaPor)pela nº {{ $n->substituidaPor->numero_nfse ?: '…' }}@endif</div>@endif
                         @if ($n->substitui_nota_id && $n->status === \App\Enums\StatusNota::Emitida)<div class="text-xs text-info-800 mt-0.5">Substitui a nº {{ $n->substitui?->numero_nfse }}</div>@endif
                         @if ($n->status === \App\Enums\StatusNota::Cancelada)<div class="text-xs text-ink-600 mt-0.5">Cancelada em {{ $n->cancelada_em?->timezone('America/Sao_Paulo')->format('d/m/Y') }}</div>@endif
+                    </div>
+                    <div class="sm:text-right">
+                        @if (in_array($n->status, [\App\Enums\StatusNota::Emitida, \App\Enums\StatusNota::Cancelada, \App\Enums\StatusNota::Substituida], true) && $n->numero_nfse)<span class="sm:hidden text-ink-600">NFS-e nº </span><b class="font-mono">{{ $n->numero_nfse }}</b>@endif
                     </div>
                     <div class="sm:text-right">
                         @if (in_array($n->status, [\App\Enums\StatusNota::Emitida, \App\Enums\StatusNota::Cancelada, \App\Enums\StatusNota::Substituida], true) && $n->xml_nfse)

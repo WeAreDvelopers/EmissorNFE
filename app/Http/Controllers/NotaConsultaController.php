@@ -8,6 +8,7 @@ use App\Models\NotaFiscal;
 use App\Services\Nfse\ConciliacaoNfse;
 use App\Support\Ordenacao;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Consulta de notas de todos os lotes: por cliente, número da NFS-e, chave, situação, empresa e competência. */
 class NotaConsultaController extends Controller
@@ -23,7 +24,8 @@ class NotaConsultaController extends Controller
         $this->authorize('consultar');
 
         $consulta = self::filtrar(NotaFiscal::with(['emitente', 'importacao', 'tomador', 'substitui', 'substituidaPor']), $request)->orderByDesc('id');
-        [$ordem, $dir] = Ordenacao::aplicar($consulta, $request, self::ORDENAVEIS);
+        // O número da NFS-e é texto no banco: ordena como número, senão a 1000 vem antes da 178
+        [$ordem, $dir] = Ordenacao::aplicar($consulta, $request, ['nfse' => DB::raw('CAST(numero_nfse AS UNSIGNED)')] + self::ORDENAVEIS);
 
         return view('notas.index', [
             'notas'     => $consulta->paginate(30)->withQueryString(),
